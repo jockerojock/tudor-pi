@@ -4,6 +4,10 @@ import { join } from 'node:path'
 
 // Contract tests for the 2026-06-02 channel-disconnect chain.
 //
+// tudor-pi: a pi-mcp-adapter csomag (npm:pi-mcp-adapter) natívan támogatja
+// a .mcp.json fájlokat a pi-ben. A Marveen eredeti .mcp.json={} defense
+// in depth megmarad, mert a pi-mcp-adapter olvassa ezt a fájlt.
+//
 // - #237: project-scope .mcp.json={} -- necessary but not sufficient
 // - #247: project-scope .claude/settings.json enabledPlugins:false --
 //         DID NOT WORK in production (9/10/11/12 hb all spawned the
@@ -60,7 +64,9 @@ describe('heartbeat worker cwd + CLAUDE_CONFIG_DIR isolation (2026-06-02 inciden
     expect(SRC).toMatch(/rmSync\(settingsPath/)
   })
 
-  it('keeps the empty .mcp.json -- defense in depth', () => {
+  it('keeps the empty .mcp.json -- defense in depth (pi-mcp-adapter reads it)', () => {
+    // tudor-pi: a pi-mcp-adapter csomag olvassa a .mcp.json fájlokat, és az
+    // üres lista biztosítja, hogy a heartbeat agent ne töltsön be MCP szervereket.
     expect(SRC).toMatch(/"mcpServers":\{\}/)
   })
 

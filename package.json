@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@earendil-works/pi-coding-agent": "^0.79.0",
+    "pi-mcp-adapter": "^2.9.0",
     "@a5c-ai/babysitter-pi": "latest",
     "better-sqlite3": "^11.7.0",
     "cron-parser": "^5.0.0",

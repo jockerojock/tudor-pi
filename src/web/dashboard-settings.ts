@@ -75,6 +75,9 @@ export interface GitHubInstallProgress {
   message: string
 }
 
+// tudor-pi Phase B: a `pi-mcp-adapter` csomag (npm:pi-mcp-adapter) natívan
+// támogatja a .mcp.json fájlokat a pi-ben. A Marveen eredeti .mcp.json
+// rendszere (detect required env vars) változatlanul megmarad.
 export function detectRequiredEnvVars(repoPath: string): string[] {
   const mcpJsonPath = join(repoPath, '.mcp.json')
   if (!existsSync(mcpJsonPath)) return []

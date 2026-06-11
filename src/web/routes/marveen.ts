@@ -19,9 +19,11 @@ export async function tryHandleMarveen(ctx: RouteContext, webDir: string): Promi
   const { req, res, path, method } = ctx
 
   if (path === '/api/marveen' && method === 'GET') {
+    // tudor-pi: a pi natívan támogatja a CLAUDE.md / AGENTS.md fájlokat
+    // (projekt-szintű identity), és a SOUL.md a personality. A .mcp.json-t
+    // a pi nem használja (saját MCP rendszere van).
     const claudeMd = readFileOr(join(PROJECT_ROOT, 'CLAUDE.md'), '')
     const soulMd = readFileOr(join(PROJECT_ROOT, 'SOUL.md'), '')
-    const mcpJson = readFileOr(join(PROJECT_ROOT, '.mcp.json'), '')
     const soulSection = claudeMd.match(/## Személyiség\n\n([\s\S]*?)(?=\n## )/)?.[1]?.trim()
       || claudeMd.match(/## Szemelyiseg\n\n([\s\S]*?)(?=\n## )/)?.[1]?.trim()
       || ''
@@ -54,7 +56,7 @@ export async function tryHandleMarveen(ctx: RouteContext, webDir: string): Promi
       personality: soulSection,
       claudeMd,
       soulMd,
-      mcpJson,
+      mcpJson: '',
       readonly: true,
       // Dashboard kliens defaultja a provider-dropdown-hoz: a backend
       // CHANNEL_PROVIDER env-jébe pinneljük, hogy a UI ne hardcode-olt

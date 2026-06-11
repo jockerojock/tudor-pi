@@ -83,6 +83,8 @@ function ensureHeartbeatWorkerCwd(): void {
     }
     // Project-scope empty MCP list (defense in depth -- the load-bearing
     // gates are the enabledPlugins override + CLAUDE_CONFIG_DIR).
+    // tudor-pi: a pi-mcp-adapter csomag olvassa a .mcp.json fájlokat, és a
+    // üres lista biztosítja, hogy a heartbeat agent ne töltsön be MCP szervereket.
     const mcpPath = join(HEARTBEAT_AGENT_CWD, '.mcp.json')
     if (!existsSync(mcpPath)) {
       writeFileSync(mcpPath, '{"mcpServers":{}}\n')

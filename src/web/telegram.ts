@@ -110,6 +110,9 @@ export async function sendTelegramPhoto(token: string, chatId: string, photoPath
 export async function sendWelcomeMessage(agentName: string, token: string): Promise<void> {
   const chatId = ALLOWED_CHAT_ID
   const dir = agentDir(agentName)
+  // tudor-pi: a pi natívan támogatja a CLAUDE.md / AGENTS.md fájlokat (projekt-szintű
+  // identity), és a SOUL.md a personality. A SOUL.md a Marveen kódjából olvasódik,
+  // és a pi process indításakor a CLAUDE.md-be fűzhető (lásd: Phase C).
   const soulMd = readFileOr(join(dir, 'SOUL.md'), '')
   const firstLine = soulMd.split('\n').find(l => l.trim() && !l.startsWith('#'))?.trim() || ''
 

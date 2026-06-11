@@ -7,14 +7,17 @@ import { safeJoin } from './sanitize.js'
 
 export const AGENTS_BASE_DIR = join(PROJECT_ROOT, 'agents')
 
-export const DEFAULT_MODEL = 'claude-opus-4-8[1m]'
+// tudor-pi: a pi a saját provider/modell rendszerét használja (PI_PROVIDER/PI_MODEL env).
+// Ezek a kompatibilitási aliasok megmaradnak, de a pi saját modellválasztását nem bántják.
+export const DEFAULT_MODEL = 'inherit'
 
-// Map short model names to full Claude model IDs (backwards compat with old configs)
+// Backwards-compat aliasok (régi Claude model nevek). A pi átengedi ezeket,
+// ha a felhasználó explicit módon beállítja a PI_MODEL-t.
 export const MODEL_ALIASES: Record<string, string> = {
-  'opus': 'claude-opus-4-8[1m]',
-  'sonnet': 'claude-sonnet-4-6',
-  'haiku': 'claude-haiku-4-5-20251001',
-  'inherit': DEFAULT_MODEL,
+  'opus': 'inherit',
+  'sonnet': 'inherit',
+  'haiku': 'inherit',
+  'inherit': 'inherit',
 }
 
 export function agentDir(name: string): string {
@@ -337,12 +340,10 @@ export function writeAgentSecurityProfile(name: string, profileId: string): void
 
 // Sentinel filename. A subdirectory under agents/ that contains this empty
 // file is treated as a TECHNICAL worker, not a first-class agent: it stays
-// out of listAgentNames() (so it never appears on the dashboard, in the
-// schedule runner, in inter-agent message routing, etc.), but is still a
-// real directory on disk for whatever workflow needs it. Used today by
-// agents/heartbeat-worker/, the sentinel cwd for the SDK-spawned hourly
-// heartbeat sub-agent (Szabi 2026-06-02: "ez a technikai agent meg se
-// jelenjen a dashboardon").
+// tudor-pi: a hidden agent detection a .hidden-from-dashboard sentinel fájlon
+// alapul (változatlan Marveen viselkedés). Az IDENTITY.md (../agent-identity.ts)
+// egy KÜLÖN dolog: az agent identity tartalmát tárolja, és minden valódi agent
+// kap ilyen fájlt.
 export const HIDDEN_AGENT_SENTINEL = '.hidden-from-dashboard'
 
 export function listAgentNames(): string[] {

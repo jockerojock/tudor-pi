@@ -103,6 +103,10 @@ export async function tryHandleMigrate(ctx: RouteContext): Promise<boolean> {
     for (const f of findings.filter(fi => fi.type === 'personality')) {
       try {
         const content = readFileSync(f.path, 'utf-8').slice(0, 3000)
+        // tudor-pi: a pi natívan támogatja a CLAUDE.md / AGENTS.md fájlokat
+        // (projekt-szintű identity), és a SOUL.md a personality. A personality
+        // import a memory-be kerül (warm tier), ahol a retrieval rendszer
+        // megtalálja. A SOUL.md/CLAUDE.md a pi process indításakor töltődik be.
         saveAgentMemory(agentId, `[Importált személyiség] ${content}`, 'warm', 'személyiség, soul, import', true)
         stats.warm++
         imported++

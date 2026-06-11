@@ -111,6 +111,12 @@ export function removeBindingsForSecret(vaultSecretId: string): void {
   writeBindings(store)
 }
 
+// tudor-pi Phase B: a `pi-mcp-adapter` csomag (npm:pi-mcp-adapter) natívan
+// támogatja a .mcp.json fájlokat a pi-ben. A Marveen eredeti .mcp.json
+// rendszere (vault bindings, scan, sync) változatlanul megmarad, mert a
+// pi-mcp-adapter olvassa ezeket a fájlokat. A vault secret-ek a .mcp.json
+// env mezőjébe kerülnek, és a pi process indításakor a pi-mcp-adapter
+// átadja azokat az MCP szervereknek.
 export function collectAllMcpFilePaths(): Array<{ path: string, label: string }> {
   const paths: Array<{ path: string, label: string }> = []
   const projectMcp = join(PROJECT_ROOT, '.mcp.json')
@@ -247,7 +253,7 @@ export function syncSecret(vaultSecretId: string): SyncResult {
     }
   }
 
-  if (updated > 0) logger.info({ vaultSecretId, updated }, 'Vault secret synced to .mcp.json files')
+  if (updated > 0) logger.info({ vaultSecretId, updated }, 'Vault secret synced to .mcp.json files (pi-mcp-adapter will read on next agent start)')
   return { updated, errors }
 }
 
