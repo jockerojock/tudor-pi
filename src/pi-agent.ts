@@ -9,6 +9,12 @@
  * Phase A célja: a teljes Marveen kódbázis (agent, channel, kanban,
  * memory, dream, heartbeat) a megszokott `runAgent()` API-n keresztül
  * használja a pi agent-et, anélkül, hogy a hívók kódját átírnánk.
+ *
+ * Phase C: a vault rendszer integrációja. A Marveen `vault.ts`
+ * (AES-256-GCM, Keychain, redaction) megmarad, és a `getSecretsForEnv()`
+ * függvény segítségével a secret-eket a pi `RpcClient` indításakor
+ * `env` paraméterként adjuk át. A shell `export` parancsok helyett
+ * a pi natív env kezelését használjuk.
  */
 import { RpcClient } from '@earendil-works/pi-coding-agent'
 import { logger } from './logger.js'
@@ -37,6 +43,7 @@ interface PiClientEntry {
   client: RpcClient
   busy: boolean
   lastUsed: number
+  env?: Record<string, string | undefined>
 }
 
 // Process-szintű RpcClient pool, agentId alapján.
@@ -55,7 +62,7 @@ function getOrCreateClient(agentId: string, options: { cwd?: string; env?: Recor
     provider: process.env.PI_PROVIDER || undefined,
     model: process.env.PI_MODEL || undefined,
   })
-  PI_POOL.set(agentId, { client, busy: false, lastUsed: Date.now() })
+  PI_POOL.set(agentId, { client, busy: false, lastUsed: Date.now(), env: options.env })
   return client
 }
 
@@ -98,11 +105,31 @@ export async function runAgent(
     allowTools?: boolean
     onTyping?: () => void
     timeoutMs?: number
+    // Phase C: vault integráció. A `vaultEnvMap` egy key→vaultId map,
+    // ami alapján a `getSecretsForEnv()` függvény a vault-ból kikeresi
+    // a secret-eket, és hozzáadja az `env`-hez. A secret-ek a pi
+    // process indításakor kerülnek átadásra.
+    vaultEnvMap?: Record<string, string>
   } = {},
 ): Promise<PiAgentResult> {
+  // Phase C: vault secret-ek feloldása. A `getSecretsForEnv()` a
+  // Marveen `vault.ts`-ból származik, és a vault-ból kikeresi a
+  // secret-eket a `vaultEnvMap` alapján.
+  let resolvedEnv: Record<string, string | undefined> | undefined = options.env
+  if (options.vaultEnvMap) {
+    try {
+      const { getSecretsForEnv } = await import('./web/vault.js')
+      const vaultSecrets = getSecretsForEnv(options.vaultEnvMap)
+      resolvedEnv = { ...options.env, ...vaultSecrets }
+      logger.debug({ agentId, vaultEnvMap: options.vaultEnvMap, resolvedKeys: Object.keys(vaultSecrets) }, 'pi-agent: vault secrets resolved')
+    } catch (err) {
+      logger.warn({ err, agentId }, 'pi-agent: vault secret resolution failed (continuing without vault secrets)')
+    }
+  }
+
   const client = getOrCreateClient(agentId, {
     cwd: options.cwd,
-    env: options.env as Record<string, string> | undefined,
+    env: resolvedEnv as Record<string, string> | undefined,
   })
   const entry = PI_POOL.get(agentId)!
   entry.busy = true

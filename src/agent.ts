@@ -48,6 +48,9 @@ export function classifyAgentResult(event: {
 //   (message, sessionId?, onTyping?, allowTools?, cwd?, env?) => Promise<{text, newSessionId, error}>
 // A pi-agent.runAgent() új signature-t használ, ezért itt egy kompatibilis
 // adaptert adunk, ami a régi hívókat kiszolgálja.
+// Phase C: a 7. pozíciós `vaultEnvMap` opció a vault integrációhoz.
+// A Marveen kódbázis (agent-process.ts, agent-scaffold.ts, stb.) ezen a
+// paraméteren keresztül adja át a vault secret-eket a pi-nek.
 export async function runAgent(
   message: string,
   sessionId?: string,
@@ -55,6 +58,7 @@ export async function runAgent(
   allowTools = false,
   cwd?: string,
   env?: Record<string, string | undefined>,
+  vaultEnvMap?: Record<string, string>,
 ): Promise<{ text: string | null; newSessionId?: string; error?: string }> {
   // A Marveen a sessionId-t használta resume kulcsként; a pi RpcClient
   // session-jét az agentId-n keresztül kezeljük. A sessionId-t itt
@@ -67,6 +71,7 @@ export async function runAgent(
     env,
     onTyping,
     allowTools,
+    vaultEnvMap,
   })
   return {
     text: result.text,
