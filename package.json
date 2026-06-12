@@ -10,6 +10,10 @@
     "setup": "tsx scripts/setup.ts",
     "status": "tsx scripts/status.ts",
     "schedule": "tsx src/schedule-cli.ts",
+    "tudor-pi": "tsx src/cli/tudor-pi.ts",
+    "production:check": "bash scripts/production-readiness.sh",
+    "production:backup": "bash scripts/backup-tudor-pi.sh",
+    "production:restore:dry-run": "bash scripts/restore-tudor-pi.sh --dry-run",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
