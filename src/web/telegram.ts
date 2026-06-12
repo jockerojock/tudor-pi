@@ -1,3 +1,10 @@
+// tudor-pi: ez a fájl a Marveen saját Telegram channel implementációját tartja
+// meg, mert a pi-telegram csomag bizonytalan minőségű, a bizonyított működés
+// fontosabb. A Claude-Code-channel-plugin útvonalakat cseréljük pi-native
+// útvonalakra: ~/.claude/channels/telegram/.env -> ~/.pi/agent/channels/telegram/.env
+//
+// Discord és Slack channelek el lettek távolítva (user döntés: csak Telegram).
+
 import { readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { homedir } from 'node:os'
@@ -5,30 +12,31 @@ import { PROJECT_ROOT, ALLOWED_CHAT_ID } from '../config.js'
 import { logger } from '../logger.js'
 import { agentDir, readFileOr, findAvatarForAgent } from './agent-config.js'
 
+// Per-agent Telegram config lives in the agent's .pi directory.
+// tudor-pi: a Marveen .claude/channels/* path lecserélve pi-native
+// .pi/channels/* path-ra. A Telegram bot token formátuma változatlan
+// (TELEGRAM_BOT_TOKEN=...).
+const agentTelegramEnvPath = (name: string) => join(agentDir(name), '.pi', 'channels', 'telegram', '.env')
+// Global Telegram config a fő agent számára a user pi config dir-jében.
+// tudor-pi: a fő agent a rendszer pi config-ot használja (~/.pi/agent),
+// a global Telegram .env is ott lakik.
+const globalTelegramEnvPath = () => join(homedir(), '.pi', 'agent', 'channels', 'telegram', '.env')
+
 export function readAgentTelegramConfig(name: string): { hasTelegram: boolean; botUsername?: string } {
-  const envPath = join(agentDir(name), '.claude', 'channels', 'telegram', '.env')
+  const envPath = agentTelegramEnvPath(name)
   if (!existsSync(envPath)) return { hasTelegram: false }
   const content = readFileOr(envPath, '')
   const tokenMatch = content.match(/TELEGRAM_BOT_TOKEN=(.+)/)
   if (!tokenMatch || !tokenMatch[1].trim()) return { hasTelegram: false }
-  // We don't call the API here to keep listing fast; username comes from test endpoint
   return { hasTelegram: true }
 }
 
-export function readAgentDiscordConfig(name: string): { hasDiscord: boolean; botUsername?: string } {
-  const envPath = join(agentDir(name), '.claude', 'channels', 'discord', '.env')
-  if (!existsSync(envPath)) return { hasDiscord: false }
-  const content = readFileOr(envPath, '')
-  const tokenMatch = content.match(/DISCORD_BOT_TOKEN=(.+)/)
-  if (!tokenMatch || !tokenMatch[1].trim()) return { hasDiscord: false }
-  return { hasDiscord: true }
-}
+// tudor-pi: a readAgentDiscordConfig, readMarveenDiscordConfig és
+// readMarveenSlackConfig függvények el lettek távolítva. A dashboard
+// és a többi kód nem hivatkozik rájuk.
 
-// Marveen's Telegram channel lives under the global ~/.claude path, not
-// under agents/marveen, because the main agent reuses the system Claude
-// Code channel install. Read it the same way the plugin does.
 export function readMarveenTelegramConfig(): { hasTelegram: boolean; botUsername?: string } {
-  const envPath = join(homedir(), '.claude', 'channels', 'telegram', '.env')
+  const envPath = globalTelegramEnvPath()
   if (!existsSync(envPath)) return { hasTelegram: false }
   const content = readFileOr(envPath, '')
   const tokenMatch = content.match(/TELEGRAM_BOT_TOKEN=(.+)/)
@@ -37,30 +45,11 @@ export function readMarveenTelegramConfig(): { hasTelegram: boolean; botUsername
   return { hasTelegram: true, botUsername: marveenBotUsernameCache.value }
 }
 
-// Discord / Slack mirror of the above: same global ~/.claude/channels path
-// since Marveen's channel session reuses the system install. Lets the
-// dashboard answer "is Marveen connected?" per provider without per-agent
-// state lookup. botUsername omitted -- the Discord/Slack flows don't
-// surface a @username the same way Telegram does.
-export function readMarveenDiscordConfig(): { hasDiscord: boolean } {
-  const envPath = join(homedir(), '.claude', 'channels', 'discord', '.env')
-  if (!existsSync(envPath)) return { hasDiscord: false }
-  const tokenMatch = readFileOr(envPath, '').match(/DISCORD_BOT_TOKEN=(.+)/)
-  return { hasDiscord: !!tokenMatch?.[1]?.trim() }
-}
-
-export function readMarveenSlackConfig(): { hasSlack: boolean } {
-  const envPath = join(homedir(), '.claude', 'channels', 'slack', '.env')
-  if (!existsSync(envPath)) return { hasSlack: false }
-  const tokenMatch = readFileOr(envPath, '').match(/SLACK_BOT_TOKEN=(.+)/)
-  return { hasSlack: !!tokenMatch?.[1]?.trim() }
-}
-
 // Bot username changes require a restart anyway, so a long cache is fine.
 export const marveenBotUsernameCache: { value?: string; fetchedAt: number } = { fetchedAt: 0 }
 
 export async function refreshMarveenBotUsername(): Promise<void> {
-  const envPath = join(homedir(), '.claude', 'channels', 'telegram', '.env')
+  const envPath = globalTelegramEnvPath()
   if (!existsSync(envPath)) return
   const tokenMatch = readFileOr(envPath, '').match(/TELEGRAM_BOT_TOKEN=(.+)/)
   const token = tokenMatch?.[1]?.trim()
@@ -110,9 +99,8 @@ export async function sendTelegramPhoto(token: string, chatId: string, photoPath
 export async function sendWelcomeMessage(agentName: string, token: string): Promise<void> {
   const chatId = ALLOWED_CHAT_ID
   const dir = agentDir(agentName)
-  // tudor-pi: a pi natívan támogatja a CLAUDE.md / AGENTS.md fájlokat (projekt-szintű
-  // identity), és a SOUL.md a personality. A SOUL.md a Marveen kódjából olvasódik,
-  // és a pi process indításakor a CLAUDE.md-be fűzhető (lásd: Phase C).
+  // tudor-pi: a SOUL.md-t a Marveen kódjából olvassuk, és a personality
+  // szövege a welcome message-be kerül.
   const soulMd = readFileOr(join(dir, 'SOUL.md'), '')
   const firstLine = soulMd.split('\n').find(l => l.trim() && !l.startsWith('#'))?.trim() || ''
 
@@ -132,7 +120,7 @@ export async function sendWelcomeMessage(agentName: string, token: string): Prom
 }
 
 export async function sendMarveenAvatarChange(avatarPath: string): Promise<void> {
-  // Marveen's token is in the global .env
+  // Marveen's token is in the project .env
   const envPath = join(PROJECT_ROOT, '.env')
   const envContent = readFileOr(envPath, '')
   const tokenMatch = envContent.match(/TELEGRAM_BOT_TOKEN=(.+)/)
@@ -163,7 +151,6 @@ export async function sendAvatarChangeMessage(agentName: string, avatarPath: str
   const chatId = ALLOWED_CHAT_ID
 
   try {
-    // Generate a fun message about the new look
     const messages = [
       `Új kinézet, ki ez a csinos ${agentName}? Nagyon örülök neki!`,
       `Na, milyen vagyok? Remélem tetszik az új megjelenés!`,
@@ -194,7 +181,7 @@ export async function validateTelegramToken(token: string): Promise<{ ok: boolea
 }
 
 export function parseTelegramToken(name: string): string | null {
-  const envPath = join(agentDir(name), '.claude', 'channels', 'telegram', '.env')
+  const envPath = agentTelegramEnvPath(name)
   if (!existsSync(envPath)) return null
   const content = readFileOr(envPath, '')
   const match = content.match(/TELEGRAM_BOT_TOKEN=(.+)/)

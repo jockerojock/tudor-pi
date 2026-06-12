@@ -7,11 +7,15 @@ import {
   lastMainRespawnAt,
 } from '../web/channel-monitor.js'
 
-// CONTRACT: the respawn command MUST carry the .bun/bin PATH export -- without
+// CONTRACT: a respawn command MUST carry the .bun/bin PATH export -- without
 // it the respawned bun telegram bridge can't be located and the session comes
 // up channel-less. Lock it so a future refactor can't silently drop it.
+//
+// tudor-pi: a respawn a pi binary-t indítja (Phase A). A --channels plugin:...
+// flag el lett távolítva (pi natívan támogatja a Telegram pollingot a saját
+// HTTP kódunkon keresztül, src/web/telegram.ts).
 describe('buildMainSessionRespawnCmd', () => {
-  const base = { claudePath: '/usr/local/bin/claude', pluginId: 'telegram@claude-plugins-official', model: "claude-opus-4-8[1m]" }
+  const base = { piPath: '/usr/local/bin/pi', model: "claude-opus-4-8[1m]" }
 
   it('always exports a PATH that includes $HOME/.bun/bin', () => {
     const cmd = buildMainSessionRespawnCmd({ ...base, continueSession: false })
@@ -19,10 +23,11 @@ describe('buildMainSessionRespawnCmd', () => {
     expect(cmd).toMatch(/^export PATH=/)
   })
 
-  it('includes the channels plugin and skip-permissions flag', () => {
+  it('includes the skip-permissions flag and does NOT include the Claude channels plugin flag', () => {
     const cmd = buildMainSessionRespawnCmd({ ...base, continueSession: false })
-    expect(cmd).toContain('--channels plugin:telegram@claude-plugins-official')
     expect(cmd).toContain('--dangerously-skip-permissions')
+    // tudor-pi: a --channels plugin:... flag NEM kerül a parancsba
+    expect(cmd).not.toContain('--channels plugin:')
   })
 
   it('single-quotes the model id (so [1m] is not glob-expanded)', () => {

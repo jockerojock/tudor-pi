@@ -1,7 +1,7 @@
 import { existsSync, unlinkSync, copyFileSync, writeFileSync } from 'node:fs'
 import { join, extname } from 'node:path'
 import { PROJECT_ROOT, OWNER_NAME, BOT_NAME, MAIN_AGENT_ID, CHANNEL_PROVIDER } from '../../config.js'
-import { readMarveenTelegramConfig, readMarveenDiscordConfig, readMarveenSlackConfig, sendMarveenAvatarChange } from '../telegram.js'
+import { readMarveenTelegramConfig, sendMarveenAvatarChange } from '../telegram.js'
 import { hardRestartMarveenChannels } from '../channel-monitor.js'
 import { readFileOr } from '../agent-config.js'
 import { parseMultipart } from '../multipart.js'
@@ -31,8 +31,7 @@ export async function tryHandleMarveen(ctx: RouteContext, webDir: string): Promi
     const descFromPersonality = soulSection.split('\n').filter(l => l.trim()).slice(0, 2).join(' ').slice(0, 200)
     const description = firstLine || descFromPersonality || `${OWNER_NAME} AI asszisztense`
     const tg = readMarveenTelegramConfig()
-    const dc = readMarveenDiscordConfig()
-    const sl = readMarveenSlackConfig()
+    // tudor-pi: csak Telegram channel maradt (user döntés)
     json(res, {
       name: BOT_NAME,
       // Canonical agent id (MAIN_AGENT_ID, e.g. "gorcsevivan") so the dashboard
@@ -49,8 +48,6 @@ export async function tryHandleMarveen(ctx: RouteContext, webDir: string): Promi
       autoRestartId: MAIN_AGENT_ID,
       contextTokens: readContextTokensFromProjectDir(PROJECT_ROOT),
       hasTelegram: tg.hasTelegram,
-      hasDiscord: dc.hasDiscord,
-      hasSlack: sl.hasSlack,
       telegramBotUsername: tg.botUsername,
       role: 'main',
       personality: soulSection,

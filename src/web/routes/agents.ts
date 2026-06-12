@@ -42,7 +42,6 @@ import {
 } from '../agent-team.js'
 import {
   readAgentTelegramConfig,
-  readAgentDiscordConfig,
   readMarveenTelegramConfig,
   sendAvatarChangeMessage,
   sendWelcomeMessage,
@@ -297,7 +296,6 @@ interface AgentSummary {
   team: TeamConfig
   hasTelegram: boolean
   telegramBotUsername?: string
-  hasDiscord: boolean
   status: 'configured' | 'draft'
   running: boolean
   /** Tri-state: 'running' | 'stopped' | 'unreachable' (remote ssh failure). */
@@ -332,7 +330,7 @@ function getAgentSummary(name: string): AgentSummary {
   const claudeMd = readFileOr(join(configRoot, 'CLAUDE.md'), '')
   const soulMd = readFileOr(join(dir, 'SOUL.md'), '')
   const tg = readAgentTelegramConfig(name)
-  const dc = readAgentDiscordConfig(name)
+  // tudor-pi: csak Telegram channel maradt (user döntés)
   const hasClaudeMd = claudeMd.trim().length > 0
   const hasSoulMd = soulMd.trim().length > 0
 
@@ -362,7 +360,6 @@ function getAgentSummary(name: string): AgentSummary {
     team: readAgentTeam(name),
     hasTelegram: tg.hasTelegram,
     telegramBotUsername: tg.botUsername,
-    hasDiscord: dc.hasDiscord,
     status: hasClaudeMd && hasSoulMd ? 'configured' : 'draft',
     running,
     runState,

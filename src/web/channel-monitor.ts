@@ -39,7 +39,11 @@ import { getClaudePidForSession, hasChannelPluginAlive } from '../channel-coordi
 import { getDesiredAgents } from './agent-desired-state.js'
 
 const TMUX = resolveFromPath('tmux')
-const CLAUDE = resolveFromPath('claude')
+// tudor-pi: a main session respawn a pi binary-t indítja (Phase A).
+// A pi-nek nincs --channels plugin:... flag-je (Claude Code concept),
+// ezért a buildMainSessionRespawnCmd-ból ez a flag el lett távolítva.
+// A többi flag (--dangerously-skip-permissions, --model, --continue) pi-ben is létezik.
+const PI_BIN = resolveFromPath('pi')
 
 // How long the agent's claude process has been running. Returns -1 when it
 // cannot be determined, which the restart policy treats as "do not restart".
@@ -278,20 +282,21 @@ function readConfiguredMainModel(): string {
 // /etc/claude-code/managed-settings.json (allowedChannelPlugins); a plugin not
 // listed there has its MCP notifications silently dropped. See channels.sh.
 export function buildMainSessionRespawnCmd(opts: {
-  claudePath: string
-  pluginId: string
+  piPath: string
   model: string
   continueSession: boolean
 }): string {
   return [
     'export PATH="/opt/homebrew/bin:$HOME/.bun/bin:/home/linuxbrew/.linuxbrew/bin:$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin:$PATH"',
-    '&&', opts.claudePath,
+    '&&', opts.piPath,
     ...(opts.continueSession ? ['--continue'] : []),
     '--dangerously-skip-permissions',
     // Single-quote the model id so a value like `claude-opus-4-8[1m]` is not
     // glob-expanded by the shell that tmux respawn-pane spawns the command in.
     ...(opts.model ? ['--model', `'${opts.model}'`] : []),
-    `--channels plugin:${opts.pluginId}`,
+    // tudor-pi: a --channels plugin:... flag el lett távolítva.
+    // A pi natívan támogatja a Telegram pollingot (a saját HTTP kódunkon
+    // keresztül, src/web/telegram.ts), nincs szükség külön channel plugin indításra.
   ].join(' ')
 }
 
@@ -330,13 +335,12 @@ export function resumeMarveenSession(): boolean {
       logger.warn({ err }, 'resumeMarveenSession: detached-claude reap failed (continuing)')
     }
 
-    const claudeCmd = buildMainSessionRespawnCmd({
-      claudePath: CLAUDE,
-      pluginId: provider.pluginId,
+    const piCmd = buildMainSessionRespawnCmd({
+      piPath: PI_BIN,
       model: readConfiguredMainModel(),
       continueSession: true,
     })
-    execFileSync(TMUX, ['respawn-pane', '-k', '-t', MAIN_CHANNELS_SESSION, claudeCmd], { timeout: 15000 })
+    execFileSync(TMUX, ['respawn-pane', '-k', '-t', MAIN_CHANNELS_SESSION, piCmd], { timeout: 15000 })
 
     // --continue replays the last conversation. When the prior session is large
     // (>200k tokens) Claude Code opens with a "Resume from summary" modal that
@@ -517,13 +521,12 @@ export function createMainChannelsSession(): boolean {
 function respawnMarveenSessionFresh(): boolean {
   const provider = getProvider(getMainAgentProvider())
   try {
-    const claudeCmd = buildMainSessionRespawnCmd({
-      claudePath: CLAUDE,
-      pluginId: provider.pluginId,
+    const piCmd = buildMainSessionRespawnCmd({
+      piPath: PI_BIN,
       model: readConfiguredMainModel(),
       continueSession: false,
     })
-    execFileSync(TMUX, ['respawn-pane', '-k', '-t', MAIN_CHANNELS_SESSION, claudeCmd], { timeout: 15000 })
+    execFileSync(TMUX, ['respawn-pane', '-k', '-t', MAIN_CHANNELS_SESSION, piCmd], { timeout: 15000 })
     logger.warn({ provider: provider.type }, 'Hard restart: marveen session respawned fresh (no --continue)')
     // Re-establish /name on the fresh process (see note in resumeMarveenSession).
     scheduleIdentitySetup(MAIN_CHANNELS_SESSION, BOT_NAME)
