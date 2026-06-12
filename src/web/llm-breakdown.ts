@@ -1,6 +1,9 @@
 import { logger } from '../logger.js'
 import { listAgentNames } from './agent-config.js'
 import { runAgent } from '../agent.js'
+import { mkdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { homedir, tmpdir } from 'node:os'
 
 export interface SubtaskSuggestion {
   title: string
@@ -11,6 +14,50 @@ export interface SubtaskSuggestion {
 
 export interface BreakdownResult {
   subtasks: SubtaskSuggestion[]
+}
+
+export interface GenerateBreakdownOptions {
+  /**
+   * Optional vault secret map: key→vaultId.
+   * When set, vault secrets are resolved at runtime and injected as env
+   * vars to the breakdown sub-agent (Phase C vault integration).
+   */
+  vaultEnvMap?: Record<string, string>
+}
+
+// Dedicated cwd for the breakdown sub-agent. Same isolation pattern as the
+// dream engine and daily digest: the pi SDK's per-cwd session/lock state
+// collides with the main agent when two pi processes share the same project
+// dir, dropping channels plugin. Each sub-agent gets its own scratch dir.
+function ensureBreakdownCwd(): string {
+  const candidates = [
+    join(homedir(), '.pi', 'tmp', 'tudor-pi-breakdown'),
+    join(tmpdir(), 'tudor-pi-breakdown'),
+  ]
+  for (const dir of candidates) {
+    try {
+      mkdirSync(dir, { recursive: true })
+      return dir
+    } catch { /* try next */ }
+  }
+  return tmpdir()
+}
+
+// Dedicated config dir for the breakdown sub-agent. Same PI_CODING_AGENT_DIR
+// pattern as the dream engine: the sub-agent's session is fully isolated from
+// the main agent's session.
+function ensureBreakdownConfigDir(): string {
+  const candidates = [
+    join(homedir(), '.pi', 'tmp', 'tudor-pi-breakdown-config'),
+    join(tmpdir(), 'tudor-pi-breakdown-config'),
+  ]
+  for (const dir of candidates) {
+    try {
+      mkdirSync(dir, { recursive: true })
+      return dir
+    } catch { /* try next */ }
+  }
+  return tmpdir()
 }
 
 const SYSTEM_PROMPT = `You are a project management assistant that breaks down kanban cards into actionable subtasks.
@@ -56,13 +103,26 @@ function stripCodeFences(s: string): string {
   return m ? m[1].trim() : s.trim()
 }
 
-// Generate the subtask JSON via runAgent -> the interactive worker (subscription
-// login, no `claude -p` / SDK -- jun.15 billing migration). The worker writes
-// its response (the JSON array, per SYSTEM_PROMPT) to a scratch file that
-// runAgent returns as `text`.
-async function callBreakdownAgent(userPrompt: string): Promise<SubtaskSuggestion[]> {
+// Generate the subtask JSON via runAgent -> the pi backend (Phase A).
+// The pi worker writes its response (the JSON array, per SYSTEM_PROMPT) to
+// a scratch file that runAgent returns as `text`. The sub-agent runs in an
+// isolated cwd + config dir to avoid colliding with the main agent session.
+async function callBreakdownAgent(
+  userPrompt: string,
+  options: GenerateBreakdownOptions = {},
+): Promise<SubtaskSuggestion[]> {
   const fullPrompt = `${SYSTEM_PROMPT}\n\n${userPrompt}`
-  const { text, error } = await runAgent(fullPrompt)
+  const breakdownCwd = ensureBreakdownCwd()
+  const breakdownConfigDir = ensureBreakdownConfigDir()
+  const { text, error } = await runAgent(
+    fullPrompt,
+    undefined, // agentId
+    undefined, // extra
+    false, // interactive
+    breakdownCwd,
+    { PI_CODING_AGENT_DIR: breakdownConfigDir },
+    options.vaultEnvMap, // vaultEnvMap (Phase C)
+  )
   if (!text || !text.trim()) {
     throw new Error(`breakdown agent returned no content${error ? `: ${error}` : ''}`)
   }
@@ -94,11 +154,15 @@ export function validateSubtasks(raw: unknown, validAssignees?: Set<string>): Su
   })
 }
 
-export async function generateBreakdown(title: string, description: string | null): Promise<BreakdownResult> {
+export async function generateBreakdown(
+  title: string,
+  description: string | null,
+  options: GenerateBreakdownOptions = {},
+): Promise<BreakdownResult> {
   const validAssignees = getValidAssignees()
   const agents = [...validAssignees]
   const userPrompt = buildUserPrompt(title, description, agents)
 
-  const raw = await callBreakdownAgent(userPrompt)
+  const raw = await callBreakdownAgent(userPrompt, options)
   return { subtasks: validateSubtasks(raw, validAssignees) }
 }
