@@ -2,75 +2,107 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-// Contract tests for the 2026-06-02 channel-disconnect chain.
+// Contract tests for the tudor-pi heartbeat worker isolation.
 //
-// tudor-pi: a pi-mcp-adapter csomag (npm:pi-mcp-adapter) natívan támogatja
-// a .mcp.json fájlokat a pi-ben. A Marveen eredeti .mcp.json={} defense
-// in depth megmarad, mert a pi-mcp-adapter olvassa ezt a fájlt.
+// tudor-pi rationale: pi natively supports isolated sub-agents via the
+// PI_CODING_AGENT_DIR env var (pi's config dir override, see
+// pi-coding-agent docs/usage.md:285). The Marveen version used a complex
+// symlink tree of ~/.claude/ + settings.json enabledPlugins:{} override
+// + macOS Keychain auth bridge -- all Claude-specific. The pi-native
+// version uses a SINGLE fresh empty dir as PI_CODING_AGENT_DIR. No
+// symlinks, no settings.json, no auth bridge: the sub-agent starts with
+// a clean session, no inherited skills, no inherited credentials.
 //
-// - #237: project-scope .mcp.json={} -- necessary but not sufficient
-// - #247: project-scope .claude/settings.json enabledPlugins:false --
-//         DID NOT WORK in production (9/10/11/12 hb all spawned the
-//         Telegram plugin and crashed Marveen via 409 Conflict). The
-//         claude-agent-sdk reads ~/.claude/settings.json directly and
-//         ignores the project-scope override.
-// - THIS PR: CLAUDE_CONFIG_DIR repointing -- the SDK-documented way to
-//         override the entire ~/.claude/ root for an SDK-spawned claude.
-//         Combined with a symlinked passthrough of auth + projects, the
-//         heartbeat sub-agent now operates with enabledPlugins:{} and
-//         cannot load any channel plugin.
+// The pi-mcp-adapter package reads .mcp.json natively. An empty
+// `mcpServers` map ensures the heartbeat sub-agent loads zero MCP
+// servers (the data is collected by the parent process and passed in the
+// prompt).
 
 const SRC = readFileSync(join(__dirname, '../heartbeat.ts'), 'utf-8')
 
-describe('heartbeat worker cwd + CLAUDE_CONFIG_DIR isolation (2026-06-02 incident chain)', () => {
-  it('uses CLAUDE_CONFIG_DIR as the load-bearing override -- not just project-scope settings.json', () => {
-    expect(SRC).toMatch(/CLAUDE_CONFIG_DIR/)
+describe('heartbeat worker cwd + PI_CODING_AGENT_DIR isolation (tudor-pi)', () => {
+  it('uses PI_CODING_AGENT_DIR as the load-bearing override (pi native config dir env var)', () => {
+    expect(SRC).toMatch(/PI_CODING_AGENT_DIR/)
     expect(SRC).toMatch(/HEARTBEAT_CONFIG_DIR/)
   })
 
-  it('passes CLAUDE_CONFIG_DIR to runAgent via the env override', () => {
+  it('passes PI_CODING_AGENT_DIR to runAgent via the env override', () => {
     // runAgent's 6th positional arg is env: Record<string, string | undefined>.
-    // CLAUDE_CONFIG_DIR must travel through that channel to actually reach the
-    // SDK-spawned claude.
-    expect(SRC).toMatch(/runAgent\([^)]+CLAUDE_CONFIG_DIR/)
+    // PI_CODING_AGENT_DIR must travel through that channel to reach the
+    // pi SDK-spawned sub-agent.
+    expect(SRC).toMatch(/runAgent\([^)]+PI_CODING_AGENT_DIR/)
   })
 
-  it('symlinks ~/.claude/ entries INTO the isolated config dir (preserve auth + projects)', () => {
-    // An empty CLAUDE_CONFIG_DIR would lose the OAuth tokens needed for the
-    // sub-agent to call the Anthropic API. We symlink everything except
-    // settings.json (which we replace) and noise files.
-    expect(SRC).toMatch(/symlinkSync/)
-    expect(SRC).toMatch(/homedir\(\)/)
-    expect(SRC).toMatch(/readdirSync/)
-    expect(SRC).toMatch(/HEARTBEAT_CONFIG_SKIP/)
+  it('does NOT use CLAUDE_CONFIG_DIR (Claude-specific, removed in pi-native version)', () => {
+    // The whole point of Phase H: the pi-native version uses
+    // PI_CODING_AGENT_DIR instead of CLAUDE_CONFIG_DIR.
+    expect(SRC).not.toMatch(/CLAUDE_CONFIG_DIR/)
   })
 
-  it('explicitly skips settings.json from the symlink set (it is the WHOLE POINT to replace it)', () => {
-    expect(SRC).toMatch(/HEARTBEAT_CONFIG_SKIP[^)]*settings\.json/s)
+  it('does NOT use Claude-specific symlink logic (no ~/.claude/ passthrough)', () => {
+    // The pi-native version creates a fresh empty config dir, not a
+    // symlink tree from ~/.claude/. Symlinks, homedir() reads, and
+    // readdirSync loops are all gone.
+    expect(SRC).not.toMatch(/symlinkSync/)
+    expect(SRC).not.toMatch(/homedir\(\)/)
+    expect(SRC).not.toMatch(/readdirSync/)
   })
 
-  it('writes a fresh settings.json with enabledPlugins:false for telegram/slack/discord', () => {
-    expect(SRC).toMatch(/HEARTBEAT_DISABLED_PLUGINS/)
-    expect(SRC).toMatch(/telegram@claude-plugins-official/)
-    expect(SRC).toMatch(/slack-channel@marveen-marketplace/)
-    expect(SRC).toMatch(/discord@claude-plugins-official/)
+  it('does NOT use Claude-specific enabledPlugins override (pi has no such concept)', () => {
+    // pi has no `enabledPlugins` map -- that's a Claude Code concept.
+    // The HEARTBEAT_DISABLED_PLUGINS list and settings.json override
+    // are gone.
+    expect(SRC).not.toMatch(/HEARTBEAT_DISABLED_PLUGINS/)
+    expect(SRC).not.toMatch(/enabledPlugins/)
+    expect(SRC).not.toMatch(/telegram@claude-plugins-official/)
+    expect(SRC).not.toMatch(/slack-channel@marveen-marketplace/)
   })
 
-  it('refuses to read through a settings.json symlink (would import user-scope enabledPlugins)', () => {
-    // If a prior tick's HEARTBEAT_CONFIG_SKIP didn't contain settings.json
-    // and it got symlinked, we must unlink it and write our own file --
-    // never inherit the user-scope content silently.
-    expect(SRC).toMatch(/isSymbolicLink/)
-    expect(SRC).toMatch(/rmSync\(settingsPath/)
+  it('does NOT use macOS Keychain auth bridge (Claude-specific, removed)', () => {
+    // The pi-native version has no .credentials.json and no
+    // `security find-generic-password` invocation. pi handles auth
+    // via its own provider system (PI_PROVIDER, PI_MODEL env vars).
+    expect(SRC).not.toMatch(/readClaudeCodeOauthJson/)
+    expect(SRC).not.toMatch(/Claude Code-credentials/)
+    expect(SRC).not.toMatch(/\.credentials\.json/)
   })
 
-  it('keeps the empty .mcp.json -- defense in depth (pi-mcp-adapter reads it)', () => {
-    // tudor-pi: a pi-mcp-adapter csomag olvassa a .mcp.json fájlokat, és az
-    // üres lista biztosítja, hogy a heartbeat agent ne töltsön be MCP szervereket.
+  it('does NOT use .claude.json MCP bridge (Claude-specific, removed)', () => {
+    // The pi-native version has no .claude.json passthrough. pi's
+    // MCP config lives in .mcp.json (read by pi-mcp-adapter).
+    expect(SRC).not.toMatch(/\.claude\.json/)
+    expect(SRC).not.toMatch(/lstatSync/)
+    expect(SRC).not.toMatch(/isSymbolicLink/)
+  })
+
+  it('creates a fresh empty PI_CODING_AGENT_DIR (clean session, no inheritance)', () => {
+    // The sub-agent gets a brand-new config dir, not a symlink tree
+    // from anywhere. mkdirSync with recursive: true, no contents.
+    expect(SRC).toMatch(/mkdirSync\(HEARTBEAT_CONFIG_DIR[^)]*recursive: true/)
+  })
+
+  it('keeps the empty .mcp.json -- pi-mcp-adapter reads it (zero MCP servers)', () => {
+    // The empty `mcpServers` map means the heartbeat sub-agent loads no
+    // MCP servers (the data is collected by the parent process and
+    // passed in the prompt).
     expect(SRC).toMatch(/"mcpServers":\{\}/)
   })
 
-  it('idempotent: stale non-symlinks under the config dir get rebuilt, not appended', () => {
-    expect(SRC).toMatch(/rmSync\(linkPath/)
+  it('writes a .hidden-from-dashboard sentinel so the worker does not show up in the UI', () => {
+    // listAgentNames() filters out any subdir of agents/ that contains
+    // this sentinel file.
+    expect(SRC).toMatch(/\.hidden-from-dashboard/)
+  })
+
+  it('uses HEARTBEAT_AGENT_CWD for cwd isolation (sub-agent cwd ≠ PROJECT_ROOT)', () => {
+    // The sub-agent runs in agents/heartbeat-worker, not in PROJECT_ROOT,
+    // so it does not inherit the parent project's per-cwd session/lock state.
+    expect(SRC).toMatch(/HEARTBEAT_AGENT_CWD/)
+    expect(SRC).toMatch(/agents.*heartbeat-worker/)
+  })
+
+  it('the config dir lives INSIDE the worker cwd (agents/heartbeat-worker/.pi-config)', () => {
+    expect(SRC).toMatch(/HEARTBEAT_CONFIG_DIR\s*=\s*join\(HEARTBEAT_AGENT_CWD/)
+    expect(SRC).toMatch(/\.pi-config/)
   })
 })
