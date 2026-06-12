@@ -35,7 +35,8 @@ function parseSkillDescription(content: string): string {
 function getSkillAgents(skillDirName: string): string[] {
   const agents: string[] = []
   for (const agentName of listAgentNames()) {
-    const agentSkillDir = join(AGENTS_BASE_DIR, agentName, '.claude', 'skills', skillDirName)
+    // tudor-pi Phase E: az agent-scope skill-ek a pi natív helyén vannak.
+    const agentSkillDir = join(AGENTS_BASE_DIR, agentName, '.pi', 'skills', skillDirName)
     if (existsSync(agentSkillDir)) agents.push(agentName)
   }
   return agents
@@ -56,7 +57,11 @@ export async function tryHandleSkills(ctx: RouteContext): Promise<boolean> {
     }
     const skills: SkillEntry[] = []
 
-    const USER_SKILLS_DIR = join(homedir(), '.claude', 'skills')
+    // tudor-pi Phase E: a pi natív skill rendszere a `~/.pi/agent/skills/`
+    // mappát használja (lásd: pi docs/skills.md). A Marveen eredeti kódja
+    // a `~/.claude/skills/` mappát használta, de a formátum (SKILL.md
+    // + YAML frontmatter) változatlan marad, mert a pi is ezt használja.
+    const USER_SKILLS_DIR = join(homedir(), '.pi', 'agent', 'skills')
     if (existsSync(USER_SKILLS_DIR)) {
       const SKIP_DIRS = new Set(['skills', 'temp_skills', 'tmp_skills', '.skill-index.md'])
       const dirs = readdirSync(USER_SKILLS_DIR).filter(f => {
@@ -78,7 +83,12 @@ export async function tryHandleSkills(ctx: RouteContext): Promise<boolean> {
       }
     }
 
-    const PLUGINS_CACHE_DIR = join(homedir(), '.claude', 'plugins', 'cache')
+    // tudor-pi Phase E: a plugin cache a `pi-mcp-adapter` csomagban van
+    // (lásd: Phase B). A pi-mcp-adapter a saját skill-jeit a
+    // `~/.pi/agent/skills/` mappába teszi, tehát a plugin cache-t nem kell
+    // külön szkennelni. A plugin skills a USER_SKILLS_DIR-ban lesznek
+    // elérhetők, source: 'plugin' címkével.
+    const PLUGINS_CACHE_DIR = join(homedir(), '.pi', 'agent', 'skills')
     if (existsSync(PLUGINS_CACHE_DIR)) {
       const walkForSkills = (dir: string, depth: number, packagePath: string[]): void => {
         if (depth > 4) return
@@ -144,7 +154,9 @@ export async function tryHandleSkills(ctx: RouteContext): Promise<boolean> {
       const lastColon = skillName.lastIndexOf(':')
       const pluginPath = skillName.slice(0, lastColon)
       const skillBasename = skillName.slice(lastColon + 1)
-      const PLUGINS_CACHE_DIR = join(homedir(), '.claude', 'plugins', 'cache')
+      // tudor-pi Phase E: a pi-mcp-adapter a plugin skill-jeit a
+      // `~/.pi/agent/skills/` mappába teszi.
+      const PLUGINS_CACHE_DIR = join(homedir(), '.pi', 'agent', 'skills')
       const skillDir = join(PLUGINS_CACHE_DIR, ...pluginPath.split('/'), 'skills', skillBasename)
       if (!skillDir.startsWith(PLUGINS_CACHE_DIR + sep)) {
         json(res, { error: 'Skill not found' }, 404)
@@ -168,7 +180,9 @@ export async function tryHandleSkills(ctx: RouteContext): Promise<boolean> {
       return true
     }
 
-    const GLOBAL_SKILLS_DIR = join(homedir(), '.claude', 'skills')
+    // tudor-pi Phase E: a globális user skills a `~/.pi/agent/skills/`
+    // mappában vannak (a pi natív helye).
+    const GLOBAL_SKILLS_DIR = join(homedir(), '.pi', 'agent', 'skills')
     const skillDir = join(GLOBAL_SKILLS_DIR, skillName)
     if (!skillDir.startsWith(GLOBAL_SKILLS_DIR + sep)) {
       json(res, { error: 'Skill not found' }, 404)
@@ -204,7 +218,9 @@ export async function tryHandleSkills(ctx: RouteContext): Promise<boolean> {
     if (!skillName) { json(res, { error: 'Skill name is required' }, 400); return true }
     if (!description) { json(res, { error: 'Skill description is required' }, 400); return true }
 
-    const GLOBAL_SKILLS_DIR = join(homedir(), '.claude', 'skills')
+    // tudor-pi Phase E: a globális user skills a `~/.pi/agent/skills/`
+    // mappában vannak (a pi natív helye).
+    const GLOBAL_SKILLS_DIR = join(homedir(), '.pi', 'agent', 'skills')
     const skillDir = join(GLOBAL_SKILLS_DIR, skillName)
     if (!skillDir.startsWith(GLOBAL_SKILLS_DIR + sep)) {
       json(res, { error: 'Invalid skill name' }, 400)
@@ -231,7 +247,9 @@ export async function tryHandleSkills(ctx: RouteContext): Promise<boolean> {
     const { file } = parseMultipart(body, contentType)
     if (!file) { json(res, { error: 'No file uploaded' }, 400); return true }
 
-    const skillsDir = join(homedir(), '.claude', 'skills')
+    // tudor-pi Phase E: a globális user skills a `~/.pi/agent/skills/`
+    // mappában vannak (a pi natív helye).
+    const skillsDir = join(homedir(), '.pi', 'agent', 'skills')
     mkdirSync(skillsDir, { recursive: true })
 
     const tmpPath = join(skillsDir, `_import_${randomUUID()}.zip`)
@@ -323,7 +341,9 @@ export async function tryHandleSkills(ctx: RouteContext): Promise<boolean> {
   const globalSkillAssignMatch = path.match(/^\/api\/skills\/([^/]+)\/assign$/)
   if (globalSkillAssignMatch && method === 'POST') {
     const skillName = decodeURIComponent(globalSkillAssignMatch[1])
-    const GLOBAL_SKILLS_DIR = join(homedir(), '.claude', 'skills')
+    // tudor-pi Phase E: a globális user skills a `~/.pi/agent/skills/`
+    // mappában vannak (a pi natív helye).
+    const GLOBAL_SKILLS_DIR = join(homedir(), '.pi', 'agent', 'skills')
     const globalSkillDir = join(GLOBAL_SKILLS_DIR, skillName)
 
     if (!globalSkillDir.startsWith(GLOBAL_SKILLS_DIR + sep)) {
@@ -340,7 +360,9 @@ export async function tryHandleSkills(ctx: RouteContext): Promise<boolean> {
 
     for (const agentName of targetAgents) {
       if (!allAgentNames.includes(agentName)) continue
-      const agentSkillsDir = join(AGENTS_BASE_DIR, agentName, '.claude', 'skills')
+      // tudor-pi Phase E: az agent-scope skill-ek a pi natív helyén
+      // vannak: `AGENTS_BASE_DIR/<agent>/.pi/skills/`.
+      const agentSkillsDir = join(AGENTS_BASE_DIR, agentName, '.pi', 'skills')
       mkdirSync(agentSkillsDir, { recursive: true })
       const destDir = join(agentSkillsDir, skillName)
       if (existsSync(destDir)) rmSync(destDir, { recursive: true, force: true })
@@ -349,7 +371,8 @@ export async function tryHandleSkills(ctx: RouteContext): Promise<boolean> {
 
     for (const agentName of allAgentNames) {
       if (targetAgents.includes(agentName)) continue
-      const agentSkillDir = join(AGENTS_BASE_DIR, agentName, '.claude', 'skills', skillName)
+      // tudor-pi Phase E: agent-scope skill eltávolítása a pi natív helyéről.
+      const agentSkillDir = join(AGENTS_BASE_DIR, agentName, '.pi', 'skills', skillName)
       if (existsSync(agentSkillDir)) {
         rmSync(agentSkillDir, { recursive: true, force: true })
       }

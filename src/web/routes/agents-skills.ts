@@ -13,14 +13,16 @@ import { readBody, json } from '../http-helpers.js'
 import { sanitizeAgentName, sanitizeSkillName, safeJoin } from '../sanitize.js'
 import type { RouteContext } from './types.js'
 
-// Marveen's skills live at the global ~/.claude/skills/ path (shared with
-// the operator's Claude Code install); sub-agents under their own
-// agents/<name>/.claude/skills/. agentDir(MAIN_AGENT_ID) points at the
-// non-existent agents/marveen/ folder so we must branch here.
+// tudor-pi Phase E: a pi natív skill rendszere a `~/.pi/agent/skills/`
+// mappát használja globális user skills-hez, és a `.pi/skills/` mappát
+// projekt-szintű (agent-scope) skills-hez (lásd: pi docs/skills.md).
+// A Marveen eredeti kódja a `~/.claude/skills/` és `agents/<name>/.claude/skills/`
+// útvonalakat használta, de a formátum (SKILL.md + YAML frontmatter)
+// változatlan marad, mert a pi is ezt használja.
 function skillsRootFor(name: string): string {
   return name === MAIN_AGENT_ID
-    ? join(homedir(), '.claude', 'skills')
-    : join(agentDir(name), '.claude', 'skills')
+    ? join(homedir(), '.pi', 'agent', 'skills')
+    : join(agentDir(name), '.pi', 'skills')
 }
 function agentExistsFor(name: string): boolean {
   return name === MAIN_AGENT_ID || existsSync(agentDir(name))
@@ -177,7 +179,9 @@ export async function tryHandleAgentsSkills(ctx: RouteContext): Promise<boolean>
   if (skillsMatch && method === 'GET') {
     const name = decodeURIComponent(skillsMatch[1])
     if (!agentExistsFor(name)) { json(res, { error: 'Agent not found' }, 404); return true }
-    const globalRoot = join(homedir(), '.claude', 'skills')
+    // tudor-pi Phase E: a globális user skills a `~/.pi/agent/skills/`
+    // mappában vannak (a pi natív helye).
+    const globalRoot = join(homedir(), '.pi', 'agent', 'skills')
     let skills: AgentSkill[]
     if (name === MAIN_AGENT_ID) {
       // The main agent's skill root IS the global ~/.claude/skills dir; these
