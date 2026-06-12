@@ -16,17 +16,22 @@ import { logger } from './logger.js'
 import { wrapUntrusted, UNTRUSTED_PREAMBLE } from './prompt-safety.js'
 
 // Dedicated cwd for the daily-digest sub-agent. We can't reuse PROJECT_ROOT
-// here -- the Marveen Telegram channels session runs claude --continue in
-// PROJECT_ROOT, and the SDK's per-cwd session/lock state collides with it
-// when two Claude Code processes share the same project dir, dropping the
-// channels plugin every night at 23:00. A throwaway dir under the user's
-// `~/.claude/projects/` tree avoids the collision while keeping the SDK
-// happy (it expects a writable cwd to place its session jsonl into).
+// here -- the tudor-pi Telegram channels session runs pi in PROJECT_ROOT,
+// and the pi SDK's per-cwd session/lock state collides with it when two pi
+// processes share the same project dir, dropping the channels plugin every
+// night at 23:00. A throwaway dir under the user's `~/.pi/tmp/` tree avoids
+// the collision while keeping the pi SDK happy (it expects a writable cwd
+// to place its session jsonl into).
 //
 // We honor TMPDIR via os.tmpdir() as a last-resort fallback so a hardened
 // host with a read-only home still has somewhere to land.
+//
+// tudor-pi Phase D: a Marveen eredeti kódja a `~/.claude/tmp/` útvonalakat
+// használta, de a pi a `~/.pi/` fa alatt tárolja a config-ját és a
+// session-jeit. A PI_CODING_AGENT_DIR env var a pi natív config dir
+// felülírására szolgál.
 function ensureDigestCwd(): string {
-  const candidates = [join(homedir(), '.claude', 'tmp', 'marveen-digest'), join(tmpdir(), 'marveen-digest')]
+  const candidates = [join(homedir(), '.pi', 'tmp', 'tudor-pi-digest'), join(tmpdir(), 'tudor-pi-digest')]
   for (const dir of candidates) {
     try {
       mkdirSync(dir, { recursive: true })
@@ -34,33 +39,31 @@ function ensureDigestCwd(): string {
     } catch { /* try next */ }
   }
   // Last resort: tmpdir itself. Worst case we share with whatever else is
-  // in /tmp, but that still doesn't collide with the Marveen project dir.
+  // in /tmp, but that still doesn't collide with the tudor-pi project dir.
   return tmpdir()
 }
 
-// The daily digest sub-agent inherits the host's CLAUDE_CONFIG_DIR
-// (~/.claude/) by default, which means it loads the user's globally
-// enabled plugins -- including telegram@claude-plugins-official. The
-// Telegram Bot API only allows ONE active getUpdates connection per
-// token, so the sub-agent's plugin steals the connection from the
-// long-running marveen-channels session, which then logs as
-// "plugin lecsatlakozott" at 23:00 every night when runDailyDigest
-// fires. Workaround: hand the sub-agent a private CLAUDE_CONFIG_DIR
-// with `enabledPlugins: {}` so it never spawns the Telegram MCP. The
-// dir is created idempotently on first use; the settings.json is
-// written only if missing so the user can edit it later if needed.
+// The daily digest sub-agent inherits the host's PI_CODING_AGENT_DIR
+// (~/.pi/agent/) by default, which means it shares the session state with
+// the main agent. The Telegram Bot API only allows ONE active getUpdates
+// connection per token, so the sub-agent's session steals the connection
+// from the long-running tudor-pi-channels session, which then logs as
+// "plugin lecsatlakozott" at 23:00 every night when runDailyDigest fires.
+// Workaround: hand the sub-agent a private PI_CODING_AGENT_DIR so its
+// session is fully isolated. The dir is created idempotently on first use.
+//
+// tudor-pi Phase D: a Marveen eredeti kódja a `CLAUDE_CONFIG_DIR` env var-t
+// és a `settings.json` `enabledPlugins: {}` beállítást használta. A pi-nek
+// nincs enabledPlugins rendszere (az a Claude specifikus), de van saját
+// session izoláció a PI_CODING_AGENT_DIR env var-on keresztül.
 function ensureDigestConfigDir(): string {
   const candidates = [
-    join(homedir(), '.claude', 'tmp', 'marveen-digest-config'),
-    join(tmpdir(), 'marveen-digest-config'),
+    join(homedir(), '.pi', 'tmp', 'tudor-pi-digest-config'),
+    join(tmpdir(), 'tudor-pi-digest-config'),
   ]
   for (const dir of candidates) {
     try {
       mkdirSync(dir, { recursive: true })
-      const settingsPath = join(dir, 'settings.json')
-      if (!existsSync(settingsPath)) {
-        writeFileSync(settingsPath, JSON.stringify({ enabledPlugins: {} }, null, 2))
-      }
       return dir
     } catch { /* try next */ }
   }
@@ -190,8 +193,11 @@ ${memoryLines}`
   try {
     const digestCwd = ensureDigestCwd()
     const digestConfigDir = ensureDigestConfigDir()
+    // tudor-pi Phase D: a pi a PI_CODING_AGENT_DIR env var-t használja a
+    // config dir felülírására (lásd: pi docs/usage.md). A digest sub-agent
+    // izolált session-t kap, hogy ne ütközzön a fő agent session-jével.
     const { text } = await runAgent(prompt, undefined, undefined, false, digestCwd, {
-      CLAUDE_CONFIG_DIR: digestConfigDir,
+      PI_CODING_AGENT_DIR: digestConfigDir,
     })
     if (!text) return null
 
