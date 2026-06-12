@@ -1,5 +1,5 @@
 #!/bin/bash
-# Marveen - AI Team Setup
+# tudor-pi - AI Team Setup
 # Interactive installer for macOS
 
 set -e
@@ -25,7 +25,7 @@ offer_claude_fallback() {
   fi
   echo ""
   echo -e "${ORANGE}Claude Code elérhető a gépen.${NC}"
-  local prompt="Marveen installer failed at step \"${step}\". Error: ${err_msg}. Script: install.sh${line_info}. Repo: https://github.com/Szotasz/marveen. OS: macOS $(sw_vers -productVersion 2>/dev/null || echo unknown). Node: $(node -v 2>/dev/null || echo missing). Dir: ${INSTALL_DIR}. Your task: diagnose this Marveen installer failure. The install scripts are install.sh (macOS) and install-linux.sh. Read the relevant section, check for missing dependencies or permission issues, and suggest concrete shell commands to fix."
+  local prompt="tudor-pi installer failed at step \"${step}\". Error: ${err_msg}. Script: install.sh${line_info}. Repo: https://github.com/Szotasz/marveen. OS: macOS $(sw_vers -productVersion 2>/dev/null || echo unknown). Node: $(node -v 2>/dev/null || echo missing). Dir: ${INSTALL_DIR}. Your task: diagnose this tudor-pi installer failure. The install scripts are install.sh (macOS) and install-linux.sh. Read the relevant section, check for missing dependencies or permission issues, and suggest concrete shell commands to fix."
   if [ -t 0 ]; then
     read -p "  Megnyissam Claude Code-ot a hiba diagnosztizálásához? (i/n) [n]: " OPEN_CLAUDE
     OPEN_CLAUDE=${OPEN_CLAUDE:-n}
@@ -54,7 +54,7 @@ trap 'on_error $LINENO' ERR
 
 clear
 echo ""
-echo -e "${BOLD}  ▐▛███▜▌   Marveen${NC}"
+echo -e "${BOLD}  ▐▛███▜▌   tudor-pi${NC}"
 echo -e "${BOLD} ▝▜█████▛▘  AI csapatod, ami fut amig te alszol.${NC}"
 echo -e "${DIM}   ▘▘ ▝▝${NC}"
 echo ""
@@ -132,12 +132,12 @@ check_cmd "bun" "Bun runtime"
 echo ""
 if ! command -v claude &>/dev/null; then
   echo -e "  ${RED}✗${NC} Claude Code CLI - hianyzik"
-  echo -e "${ORANGE}Telepites: npm install -g @anthropic-ai/claude-code${NC}"
+  echo -e "${ORANGE}Telepites: npm install -g @earendil-works/pi-coding-agent${NC}"
   read -p "Telepitsem most? (i/n) " INSTALL_CLAUDE
   if [ "$INSTALL_CLAUDE" = "i" ]; then
-    npm install -g @anthropic-ai/claude-code
+    npm install -g @earendil-works/pi-coding-agent
   else
-    fail "Claude Code CLI szukseges a futtatashoz. Telepitsd: npm install -g @anthropic-ai/claude-code"
+    fail "Claude Code CLI szukseges a futtatashoz. Telepitsd: npm install -g @earendil-works/pi-coding-agent"
   fi
 fi
 echo -e "  ${GREEN}✓${NC} Claude Code CLI"
@@ -226,7 +226,7 @@ else
   warn "Headless Claude Code probe SIKERTELEN. Az agent-letrehozas KESOBB EL fog hasalni."
   echo -e "    ${DIM}Kimenet: ${CLAUDE_PROBE_OUT:-<ures>}${NC}"
   echo -e "    ${DIM}Tipikus okok: nincs ervenyes auth, halozati problema, regi claude CLI.${NC}"
-  echo -e "    ${DIM}Javitas: \`claude --version\` -> \`claude /login\` (vagy ANTHROPIC_API_KEY/CLAUDE_CODE_OAUTH_TOKEN beallitas) -> \`claude --print \"ping\"\` ujra.${NC}"
+  echo -e "    ${DIM}Javitas: \`pi --version\` -> \`claude /login\` (vagy ANTHROPIC_API_KEY/CLAUDE_CODE_OAUTH_TOKEN beallitas) -> \`claude --print \"ping\"\` ujra.${NC}"
 fi
 
 INSTALL_STEP="personal-info"
@@ -327,8 +327,8 @@ print(json.dumps(existing, indent=2))
   fi
 fi
 
-read -p "  Mi legyen a botod neve? [Marveen]: " BOT_NAME
-BOT_NAME=${BOT_NAME:-"Marveen"}
+read -p "  Mi legyen a botod neve? [tudor-pi]: " BOT_NAME
+BOT_NAME=${BOT_NAME:-"tudor-pi"}
 
 # Derive the ASCII slug the backend uses everywhere (tmux sessions, plist
 # labels, DB agent_id, API routing). NFKD + ASCII + lowercase dashes, empty
@@ -872,7 +872,7 @@ fi
 echo ""
 echo -e "${GREEN}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
 echo ""
-echo -e "${BOLD}${GREEN}  ✓ Marveen sikeresen telepítve!${NC}"
+echo -e "${BOLD}${GREEN}  ✓ tudor-pi sikeresen telepítve!${NC}"
 echo ""
 
 # Read dashboard token for access URL

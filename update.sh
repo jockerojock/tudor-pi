@@ -1,5 +1,5 @@
 #!/bin/bash
-# Marveen Updater
+# tudor-pi Updater
 
 set -e
 
@@ -83,7 +83,7 @@ fi
 exec > >(tee -a "$UPDATE_LOG") 2>&1
 
 echo ""
-echo -e "${BOLD}Marveen frissites...${NC} [$(date -u +%Y-%m-%dT%H:%M:%SZ)]"
+echo -e "${BOLD}tudor-pi frissites...${NC} [$(date -u +%Y-%m-%dT%H:%M:%SZ)]"
 echo ""
 
 # Guard 1: derive the release branch from the current checkout and refuse

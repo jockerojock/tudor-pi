@@ -17,7 +17,7 @@ SLUG="${SLUG:-marveen}"
 # channels.sh, so export the sandbox escape hatch for the whole stack when root.
 [ "$(id -u)" = "0" ] && export IS_SANDBOX=1
 
-echo "${BOT_NAME:-Marveen} inditas..."
+echo "${BOT_NAME:-tudor-pi} inditas..."
 OS="$(uname -s)"
 if [ "$OS" = "Darwin" ]; then
   launchctl load "$HOME/Library/LaunchAgents/com.${SLUG}.dashboard.plist" 2>/dev/null || true

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Marveen backup.
+# tudor-pi backup.
 #
 # The archive has two top-level groups so a restore is unambiguous about
 # where each file belongs (see docs/MIGRATION.md):
 #
 #   repo/   -> extract under the project root (this repo)
-#     store/claudeclaw.db (+ -shm/-wal; WAL-checkpointed before copy)
+#     store/tudor-pi.db (+ -shm/-wal; WAL-checkpointed before copy)
 #     store/.dashboard-token   (dashboard bearer)
 #     .env                     (project root secrets)
 #     scheduled-tasks.json     (legacy, if present)
@@ -20,7 +20,7 @@
 #     .claude/channels/*/access.json, invites.json, approved/**  (pairing state)
 #     Library/LaunchAgents/com.<MAIN_AGENT_ID>.*.plist (launchd jobs)
 #
-# Output: backups/claudeclaw-YYYYmmdd-HHMMSS.tar.gz
+# Output: backups/tudor-pi-YYYYmmdd-HHMMSS.tar.gz
 # Retention: keeps the most recent 14 archives, prunes the rest.
 #
 # Restore (preserve modes so the 0600 token files stay private):
@@ -33,7 +33,7 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BACKUP_DIR="${REPO_ROOT}/backups"
 STAMP="$(date +%Y%m%d-%H%M%S)"
-ARCHIVE="${BACKUP_DIR}/claudeclaw-${STAMP}.tar.gz"
+ARCHIVE="${BACKUP_DIR}/tudor-pi-${STAMP}.tar.gz"
 KEEP=14
 
 mkdir -p "${BACKUP_DIR}"
@@ -41,17 +41,17 @@ cd "${REPO_ROOT}"
 
 # Checkpoint WAL into the main DB file so the snapshot is self-contained.
 # Tolerate a missing sqlite3 CLI -- just fall back to copying the files as-is.
-if [[ -f store/claudeclaw.db ]] && command -v sqlite3 >/dev/null 2>&1; then
-  sqlite3 store/claudeclaw.db 'PRAGMA wal_checkpoint(TRUNCATE);' >/dev/null || true
+if [[ -f store/tudor-pi.db ]] && command -v sqlite3 >/dev/null 2>&1; then
+  sqlite3 store/tudor-pi.db 'PRAGMA wal_checkpoint(TRUNCATE);' >/dev/null || true
 fi
 
 # --- Build the two path lists (each relative to its own base). -------------
 # tar refuses missing entries, which would fail the whole backup on a fresh
 # machine (no agents yet) -- so we only list paths that actually exist.
-REPOLIST="$(mktemp -t claudeclaw-repo.XXXXXX)"
-HOMELIST="$(mktemp -t claudeclaw-home.XXXXXX)"
-MANIFEST="$(mktemp -t claudeclaw-manifest.XXXXXX)"
-STAGE="$(mktemp -d -t claudeclaw-stage.XXXXXX)"
+REPOLIST="$(mktemp -t tudor-pi-repo.XXXXXX)"
+HOMELIST="$(mktemp -t tudor-pi-home.XXXXXX)"
+MANIFEST="$(mktemp -t tudor-pi-manifest.XXXXXX)"
+STAGE="$(mktemp -d -t tudor-pi-stage.XXXXXX)"
 trap 'rm -f "${REPOLIST}" "${HOMELIST}" "${MANIFEST}"; rm -rf "${STAGE}"' EXIT
 
 # add_if <listfile> <base> <relpath>  -- append relpath when <base>/<relpath> exists.
@@ -61,9 +61,9 @@ add_if() {
 }
 
 # repo/ group (relative to REPO_ROOT)
-add_if "${REPOLIST}" "${REPO_ROOT}" store/claudeclaw.db
-add_if "${REPOLIST}" "${REPO_ROOT}" store/claudeclaw.db-shm
-add_if "${REPOLIST}" "${REPO_ROOT}" store/claudeclaw.db-wal
+add_if "${REPOLIST}" "${REPO_ROOT}" store/tudor-pi.db
+add_if "${REPOLIST}" "${REPO_ROOT}" store/tudor-pi.db-shm
+add_if "${REPOLIST}" "${REPO_ROOT}" store/tudor-pi.db-wal
 add_if "${REPOLIST}" "${REPO_ROOT}" store/.dashboard-token
 add_if "${REPOLIST}" "${REPO_ROOT}" .env
 add_if "${REPOLIST}" "${REPO_ROOT}" scheduled-tasks.json
@@ -112,7 +112,7 @@ fi
 
 # --- Manifest (stored at the archive root for self-description). -----------
 {
-  echo "Marveen backup ${STAMP}"
+  echo "tudor-pi backup ${STAMP}"
   echo "host: $(hostname 2>/dev/null || echo '?')   user: ${USER:-?}   home: ${HOME}"
   echo "repo root: ${REPO_ROOT}"
   echo "Restore: tar -xpzf <archive> -C <tmp>; copy repo/* -> project root, home/* -> \$HOME."
@@ -159,7 +159,7 @@ echo "backup: WARNING -- archive contains sensitive tokens; keep ${BACKUP_DIR} o
 
 # Keep the newest ${KEEP} archives, drop the rest. while-read (not mapfile)
 # for macOS bash 3.2 compatibility.
-ls -1t "${BACKUP_DIR}"/claudeclaw-*.tar.gz 2>/dev/null | tail -n +$((KEEP + 1)) | while IFS= read -r f; do
+ls -1t "${BACKUP_DIR}"/tudor-pi-*.tar.gz 2>/dev/null | tail -n +$((KEEP + 1)) | while IFS= read -r f; do
   [[ -z "${f}" ]] && continue
   rm -f "${f}"
   echo "backup: pruned $(basename "${f}")"

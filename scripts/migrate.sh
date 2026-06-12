@@ -1,6 +1,6 @@
 #!/bin/bash
-# Marveen - Rendszer költöztetés
-# Korábbi AI asszisztens rendszer átmigrálása Marveen-be
+# tudor-pi - Rendszer költöztetés
+# Korábbi AI asszisztens rendszer átmigrálása tudor-pi-be
 
 set -e
 
@@ -16,7 +16,7 @@ API="http://localhost:${WEB_PORT:-3420}/api"
 
 clear
 echo ""
-echo -e "${BOLD}Marveen - Rendszer költöztetés${NC}"
+echo -e "${BOLD}tudor-pi - Rendszer költöztetés${NC}"
 echo -e "${DIM}Korábbi AI asszisztens átmigrálása${NC}"
 echo ""
 

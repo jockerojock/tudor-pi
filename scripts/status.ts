@@ -20,7 +20,7 @@ const warn = (label: string, detail?: string) =>
 const fail = (label: string, detail?: string) =>
   console.log(`  ${RED}✗${RESET} ${label}${detail ? ` — ${detail}` : ''}`)
 
-console.log(`\n${BOLD}Marveen Allapot${RESET}\n`)
+console.log(`\n${BOLD}tudor-pi Allapot${RESET}\n`)
 
 // Node.js
 const nodeVersion = process.version
@@ -31,12 +31,12 @@ if (major >= 20) {
   fail('Node.js', `${nodeVersion} — minimum v20 szukseges`)
 }
 
-// Claude CLI
+// pi CLI
 try {
-  const cv = execSync('claude --version 2>/dev/null', { encoding: 'utf-8' }).trim()
-  ok('Claude CLI', cv)
+  const pv = execSync('pi --version 2>/dev/null', { encoding: 'utf-8' }).trim()
+  ok('pi CLI', pv)
 } catch {
-  fail('Claude CLI', 'nem talalhato')
+  fail('pi CLI', 'nem talalhato')
 }
 
 // .env
@@ -79,7 +79,7 @@ if (existsSync(envPath)) {
 }
 
 // Adatbázis
-const dbPath = join(PROJECT_ROOT, 'store', 'claudeclaw.db')
+const dbPath = join(PROJECT_ROOT, 'store', 'tudor-pi.db')
 if (existsSync(dbPath)) {
   ok('Adatbazis', 'letezik')
   try {
@@ -108,7 +108,7 @@ if (existsSync(dbPath)) {
 const os = platform()
 if (os === 'darwin') {
   try {
-    const out = execSync('launchctl list | grep claudeclaw 2>/dev/null', {
+    const out = execSync('launchctl list | grep tudor-pi 2>/dev/null', {
       encoding: 'utf-8',
     }).trim()
     if (out) {
@@ -121,7 +121,7 @@ if (os === 'darwin') {
   }
 } else if (os === 'linux') {
   try {
-    execSync('systemctl --user is-active claudeclaw 2>/dev/null', { encoding: 'utf-8' })
+    execSync('systemctl --user is-active tudor-pi 2>/dev/null', { encoding: 'utf-8' })
     ok('Hatterszolgaltatas (systemd)', 'aktiv')
   } catch {
     warn('Hatterszolgaltatas (systemd)', 'nem aktiv')
@@ -129,7 +129,7 @@ if (os === 'darwin') {
 }
 
 // PID
-const pidPath = join(PROJECT_ROOT, 'store', 'claudeclaw.pid')
+const pidPath = join(PROJECT_ROOT, 'store', 'tudor-pi.pid')
 if (existsSync(pidPath)) {
   const pid = readFileSync(pidPath, 'utf-8').trim()
   try {

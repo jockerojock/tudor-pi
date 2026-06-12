@@ -1,5 +1,5 @@
 #!/bin/bash
-# Marveen - AI Team Setup
+# tudor-pi - AI Team Setup
 # Interactive installer for Linux (Ubuntu/Debian)
 
 set -e
@@ -30,7 +30,7 @@ offer_claude_fallback() {
   fi
   echo ""
   echo -e "${ORANGE}Claude Code elerheto a gepen.${NC}"
-  local prompt="Marveen installer failed at step \"${step}\". Error: ${err_msg}. Script: install-linux.sh${line_info}. Repo: https://github.com/Szotasz/marveen. OS: $(lsb_release -ds 2>/dev/null || cat /etc/os-release 2>/dev/null | head -1 || echo Linux). Node: $(node -v 2>/dev/null || echo missing). Dir: ${INSTALL_DIR}. Your task: diagnose this Marveen installer failure. The install scripts are install.sh (macOS) and install-linux.sh. Read the relevant section, check for missing dependencies or permission issues, and suggest concrete shell commands to fix."
+  local prompt="tudor-pi installer failed at step \"${step}\". Error: ${err_msg}. Script: install-linux.sh${line_info}. Repo: https://github.com/Szotasz/marveen. OS: $(lsb_release -ds 2>/dev/null || cat /etc/os-release 2>/dev/null | head -1 || echo Linux). Node: $(node -v 2>/dev/null || echo missing). Dir: ${INSTALL_DIR}. Your task: diagnose this tudor-pi installer failure. The install scripts are install.sh (macOS) and install-linux.sh. Read the relevant section, check for missing dependencies or permission issues, and suggest concrete shell commands to fix."
   if [ -t 0 ]; then
     read -p "  Megnyissam Claude Code-ot a hiba diagnosztizalasahoz? (i/n) [n]: " OPEN_CLAUDE
     OPEN_CLAUDE=${OPEN_CLAUDE:-n}
@@ -88,7 +88,7 @@ INSTALL_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 clear
 echo ""
-echo -e "${BOLD}  ▐▛███▜▌   Marveen${NC}"
+echo -e "${BOLD}  ▐▛███▜▌   tudor-pi${NC}"
 echo -e "${BOLD} ▝▜█████▛▘  AI csapatod, ami fut amig te alszol.${NC}"
 echo -e "${DIM}   ▘▘ ▝▝${NC}"
 echo ""
@@ -247,7 +247,7 @@ ensure_in_rc '.local/bin' 'export PATH="$HOME/.local/bin:$PATH"'
 export PATH="$HOME/.local/bin:$PATH"
 
 if command -v claude &>/dev/null; then
-  ok "claude mar telepitve: $(claude --version 2>/dev/null || echo 'ok')"
+  ok "claude mar telepitve: $(pi --version 2>/dev/null || echo 'ok')"
 else
   echo -e "  Claude Code telepitese (~/.local/bin)..."
   curl -fsSL https://claude.ai/install.sh | bash
@@ -396,7 +396,7 @@ else
   warn "Headless Claude Code probe SIKERTELEN. Az agent-letrehozas KESOBB EL fog hasalni."
   echo -e "    ${DIM}Kimenet: ${CLAUDE_PROBE_OUT:-<ures>}${NC}"
   echo -e "    ${DIM}Tipikus okok: nincs ervenyes auth, halozati problema, regi claude CLI.${NC}"
-  echo -e "    ${DIM}Javitas: \`claude --version\` -> \`claude /login\` (vagy ANTHROPIC_API_KEY/CLAUDE_CODE_OAUTH_TOKEN beallitas) -> \`claude --print \"ping\"\` ujra.${NC}"
+  echo -e "    ${DIM}Javitas: \`pi --version\` -> \`claude /login\` (vagy ANTHROPIC_API_KEY/CLAUDE_CODE_OAUTH_TOKEN beallitas) -> \`claude --print \"ping\"\` ujra.${NC}"
 fi
 
 # Ensure ~/.claude directory tree has correct ownership and permissions.
@@ -555,8 +555,8 @@ else
   read -p "  App-Level Token (xapp-...): " SLACK_APP_TOKEN
 fi
 
-read -p "  Mi legyen a botod neve? [Marveen]: " BOT_NAME
-BOT_NAME=${BOT_NAME:-"Marveen"}
+read -p "  Mi legyen a botod neve? [tudor-pi]: " BOT_NAME
+BOT_NAME=${BOT_NAME:-"tudor-pi"}
 
 # Derive the ASCII slug the backend uses everywhere (tmux sessions, systemd
 # unit labels, DB agent_id, API routing). NFKD + ASCII + lowercase dashes,
@@ -1266,7 +1266,7 @@ fi
 echo ""
 echo -e "${GREEN}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
 echo ""
-echo -e "${BOLD}${GREEN}  ✓ Marveen sikeresen telepitve!${NC}"
+echo -e "${BOLD}${GREEN}  ✓ tudor-pi sikeresen telepitve!${NC}"
 echo ""
 
 DASH_TOKEN=""

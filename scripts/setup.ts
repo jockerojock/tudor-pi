@@ -27,23 +27,17 @@ function ask(question: string): Promise<string> {
 }
 
 const BANNER = `
- ██████╗██╗      █████╗ ██╗   ██╗██████╗ ███████╗
-██╔════╝██║     ██╔══██╗██║   ██║██╔══██╗██╔════╝
-██║     ██║     ███████║██║   ██║██║  ██║█████╗
-██║     ██║     ██╔══██║██║   ██║██║  ██║██╔══╝
-╚██████╗███████╗██║  ██║╚██████╔╝██████╔╝███████╗
- ╚═════╝╚══════╝╚═╝  ╚═╝ ╚═════╝ ╚═════╝╚══════╝
- ██████╗██╗      █████╗ ██╗    ██╗
-██╔════╝██║     ██╔══██╗██║    ██║
-██║     ██║     ███████║██║ █╗ ██║
-██║     ██║     ██╔══██║██║███╗██║
-╚██████╗███████╗██║  ██║╚███╔███╔╝
- ╚═════╝╚══════╝╚═╝  ╚═╝ ╚══╝╚══╝  (lite)
+ ████████╗██╗   ██╗██████╗  ██████╗ ██████╗       ██████╗ ██╗
+ ╚══██╔══╝██║   ██║██╔══██╗██╔═══██╗██╔══██╗      ██╔══██╗██║
+    ██║   ██║   ██║██║  ██║██║   ██║██████╔╝█████╗██████╔╝██║
+    ██║   ██║   ██║██║  ██║██║   ██║██╔═══╝ ╚════╝██╔═══╝ ██║
+    ██║   ╚██████╔╝██████╔╝╚██████╔╝██║           ██║    ██║
+    ╚═╝    ╚═════╝ ╚═════╝  ╚═════╝ ╚═╝           ╚═╝    ╚═╝
 `
 
 async function main() {
   console.log(BANNER)
-  header('Udvozol a Marveen telepito!')
+  header('Udvozol a tudor-pi telepito!')
   console.log('Ez a varazslo vegigvezet a beallitasokon.\n')
 
   // --- Kovetelmeny ellenorzes ---
@@ -59,12 +53,12 @@ async function main() {
     process.exit(1)
   }
 
-  // Claude CLI
+  // pi CLI
   try {
-    const claudeVersion = execSync('claude --version 2>/dev/null', { encoding: 'utf-8' }).trim()
-    ok(`Claude CLI: ${claudeVersion}`)
+    const piVersion = execSync('pi --version 2>/dev/null', { encoding: 'utf-8' }).trim()
+    ok(`pi CLI: ${piVersion}`)
   } catch {
-    fail('Claude CLI nem talalhato. Telepitsd: npm install -g @anthropic-ai/claude-code')
+    fail('pi CLI nem talalhato. Telepitsd: npm install -g @earendil-works/pi-coding-agent')
     process.exit(1)
   }
 
@@ -89,48 +83,23 @@ async function main() {
   const envPath = join(PROJECT_ROOT, '.env')
   const config: Record<string, string> = {}
 
-  // Channel provider selection
-  console.log('\nMelyik csatorna-szolgaltatot hasznalod?')
-  console.log('  1. Telegram (alapertelmezett)')
-  console.log('  2. Slack\n')
-  const providerChoice = await ask('Valassz (1/2, Enter = Telegram):')
-  const provider = providerChoice === '2' ? 'slack' : 'telegram'
-  config['CHANNEL_PROVIDER'] = provider
-  ok(`Csatorna: ${provider}`)
+  // Channel provider: csak Telegram maradt (user döntés)
+  config['CHANNEL_PROVIDER'] = 'telegram'
+  ok('Csatorna: telegram')
 
-  if (provider === 'telegram') {
-    console.log('\nTelegram bot token szukseges.')
-    console.log('Igy szerezhetsz egyet:')
-    console.log('  1. Nyisd meg a Telegram-ot es keress ra: @BotFather')
-    console.log('  2. Kuldj neki: /newbot')
-    console.log('  3. Adj nevet es usernevet a botnak')
-    console.log('  4. Masold ki a tokent amit kapsz\n')
+  console.log('\nTelegram bot token szukseges.')
+  console.log('Igy szerezhetsz egyet:')
+  console.log('  1. Nyisd meg a Telegram-ot es keress ra: @BotFather')
+  console.log('  2. Kuldj neki: /newbot')
+  console.log('  3. Adj nevet es usernevet a botnak')
+  console.log('  4. Masold ki a tokent amit kapsz\n')
 
-    config['TELEGRAM_BOT_TOKEN'] = await ask('Telegram bot token:')
-    if (!config['TELEGRAM_BOT_TOKEN']) {
-      fail('Token szukseges!')
-      process.exit(1)
-    }
-    ok('Token rogzitve')
-  } else {
-    console.log('\nSlack app tokenek szuksegesek.')
-    console.log('  1. Hozz letre egy Slack App-ot: api.slack.com/apps')
-    console.log('  2. Engedeld a Socket Mode-ot')
-    console.log('  3. Adj hozza Bot Token Scopes: chat:write, channels:read, files:write')
-    console.log('  4. Installald a workspace-be\n')
-
-    config['SLACK_BOT_TOKEN'] = await ask('Bot Token (xoxb-...):')
-    if (!config['SLACK_BOT_TOKEN']) {
-      fail('Bot Token szukseges!')
-      process.exit(1)
-    }
-    config['SLACK_APP_TOKEN'] = await ask('App-Level Token (xapp-...):')
-    if (!config['SLACK_APP_TOKEN']) {
-      fail('App Token szukseges!')
-      process.exit(1)
-    }
-    ok('Slack tokenek rogzitve')
+  config['TELEGRAM_BOT_TOKEN'] = await ask('Telegram bot token:')
+  if (!config['TELEGRAM_BOT_TOKEN']) {
+    fail('Token szukseges!')
+    process.exit(1)
   }
+  ok('Token rogzitve')
 
   // ElevenLabs TTS
   console.log('\nElevenLabs TTS (szoveg-beszed) beallitas.')
@@ -145,15 +114,13 @@ async function main() {
     warn('ElevenLabs kihagyva — hangos valaszok nem lesznek elerhetoek')
   }
 
-  // DeepSeek-V4-Pro (alternativ modell a Claude mellett)
+  // DeepSeek-V4-Pro (alternativ modell)
   console.log('\nDeepSeek-V4-Pro alternativ modell tamogatas (opcionalis).')
-  console.log('A DeepSeek olcsobb mint a Claude, kompatibilis Anthropic API-t kinal,')
-  console.log('1M token kontextussal. API kulcsot itt szerezhetsz: https://api.deepseek.com')
+  console.log('A DeepSeek olcsobb, 1M token kontextussal.')
+  console.log('API kulcsot itt szerezhetsz: https://api.deepseek.com')
   const dsKey = await ask('DeepSeek API kulcs (Enter a kihagyashoz):')
   if (dsKey) {
     // Mentsuk a vault-ba (titkositott tarolas), nem a sima .env-be:
-    // a kulcs igy a dashboard felulet rotacios kontrollja ala kerul es
-    // nem jelenik meg a .env fajl tartalmaban hat hosszan.
     const { setSecret } = await import('../dist/web/vault.js')
     setSecret('DEEPSEEK_API_KEY', 'DEEPSEEK_API_KEY', dsKey)
     ok('DeepSeek API kulcs mentve a vault-ba (DEEPSEEK_API_KEY)')
@@ -164,14 +131,14 @@ async function main() {
 
   // .env iras
   header('4. .env fajl irasa')
-  let envContent = '# Marveen konfiguracio\n'
+  let envContent = '# tudor-pi konfiguracio\n'
   for (const [key, value] of Object.entries(config)) {
     envContent += `${key}=${value}\n`
   }
   writeFileSync(envPath, envContent, { mode: 0o600 })
   ok('.env fajl letrehozva (0600)')
 
-  // CLAUDE.md szerkesztes
+  // CLAUDE.md / AGENTS.md szerkesztes (a pi natívan támogatja mindkettőt)
   header('5. CLAUDE.md testreszabas')
   const editor = process.env.EDITOR ?? 'nano'
   console.log(`Megnyitom a CLAUDE.md fajlt szerkesztesre (${editor})...`)
@@ -192,7 +159,7 @@ async function main() {
   if (os === 'darwin') {
     const installService = await ask('Telepited hatterszolgaltatasnak? (i/n):')
     if (installService.toLowerCase() === 'i' || installService.toLowerCase() === 'igen') {
-      const plistName = 'com.claudeclaw.app'
+      const plistName = 'com.tudor-pi.app'
       const plistPath = join(homedir(), 'Library', 'LaunchAgents', `${plistName}.plist`)
       const nodePath = execSync('which node', { encoding: 'utf-8' }).trim()
 
@@ -216,9 +183,9 @@ async function main() {
   <key>ThrottleInterval</key>
   <integer>5</integer>
   <key>StandardOutPath</key>
-  <string>/tmp/claudeclaw.log</string>
+  <string>/tmp/tudor-pi.log</string>
   <key>StandardErrorPath</key>
-  <string>/tmp/claudeclaw.log</string>
+  <string>/tmp/tudor-pi.log</string>
   <key>EnvironmentVariables</key>
   <dict>
     <key>PATH</key>
@@ -236,7 +203,7 @@ async function main() {
       execSync(`launchctl load ${plistPath}`)
       ok(`Hatterszolgaltatas telepitve: ${plistPath}`)
       ok('Automatikusan indul a gep bekapcsolasakor')
-      console.log(`  Naplo: tail -f /tmp/claudeclaw.log`)
+      console.log(`  Naplo: tail -f /tmp/tudor-pi.log`)
       console.log(`  Leallitas: launchctl unload ${plistPath}`)
     }
   } else if (os === 'linux') {
@@ -245,10 +212,10 @@ async function main() {
       const nodePath = execSync('which node', { encoding: 'utf-8' }).trim()
       const serviceDir = join(homedir(), '.config', 'systemd', 'user')
       execSync(`mkdir -p ${serviceDir}`)
-      const servicePath = join(serviceDir, 'claudeclaw.service')
+      const servicePath = join(serviceDir, 'tudor-pi.service')
 
       const service = `[Unit]
-Description=Marveen AI Asszisztens
+Description=tudor-pi AI Asszisztens
 After=network.target
 
 [Service]
@@ -263,42 +230,36 @@ WantedBy=default.target`
 
       writeFileSync(servicePath, service)
       execSync('systemctl --user daemon-reload')
-      execSync('systemctl --user enable claudeclaw')
-      execSync('systemctl --user start claudeclaw')
-      ok('Systemd szolgaltatas telepitve es elindítva')
-      console.log('  Allapot: systemctl --user status claudeclaw')
-      console.log('  Naplo: journalctl --user -u claudeclaw -f')
+      execSync('systemctl --user enable tudor-pi')
+      execSync('systemctl --user start tudor-pi')
+      ok('Systemd szolgaltatas telepitve es elinditva')
+      console.log('  Allapot: systemctl --user status tudor-pi')
+      console.log('  Naplo: journalctl --user -u tudor-pi -f')
     }
   } else {
     warn('Windows: hasznald a PM2-t a hatterszolgaltatashoz:')
     console.log('  npm install -g pm2')
-    console.log(`  pm2 start ${join(PROJECT_ROOT, 'dist', 'index.js')} --name claudeclaw`)
+    console.log(`  pm2 start ${join(PROJECT_ROOT, 'dist', 'index.js')} --name tudor-pi`)
     console.log('  pm2 save && pm2 startup')
   }
 
   // Chat/Channel ID
   header('7. Chat azonosito')
-  if (provider === 'telegram') {
-    console.log('Ha mar fut a bot, kuldj neki /chatid uzenetet a Telegram-on.')
-    console.log('A bot visszaküldi a chat azonositodat.')
-  } else {
-    console.log('Add meg a Slack channel ID-t ahova a bot irhat.')
-    console.log('(Jobb klikk a csatornan -> "Copy channel ID")')
-  }
-  const chatIdLabel = provider === 'telegram' ? 'ALLOWED_CHAT_ID' : 'SLACK_CHANNEL_ID'
-  const chatId = await ask(`${chatIdLabel} (Enter a kihagyashoz, kesobb is megadhatod):`)
+  console.log('Ha mar fut a bot, kuldj neki /chatid uzenetet a Telegram-on.')
+  console.log('A bot visszaküldi a chat azonositodat.')
+  const chatId = await ask('ALLOWED_CHAT_ID (Enter a kihagyashoz, kesobb is megadhatod):')
   if (chatId) {
     let envData = readFileSync(envPath, 'utf-8')
-    envData += `${chatIdLabel}=${chatId}\n`
+    envData += `ALLOWED_CHAT_ID=${chatId}\n`
     writeFileSync(envPath, envData)
-    ok(`${chatIdLabel} mentve: ${chatId}`)
+    ok(`ALLOWED_CHAT_ID mentve: ${chatId}`)
   } else {
-    warn(`${chatIdLabel} kesobb megadhato a .env fajlban`)
+    warn('ALLOWED_CHAT_ID kesobb megadhato a .env fajlban')
   }
 
   // Kész
   header('Kesz!')
-  ok('Marveen sikeresen telepitve!')
+  ok('tudor-pi sikeresen telepitve!')
   console.log('')
   console.log('Kovetkezo lepesek:')
   console.log(`  1. Ha nem adtad meg a chat ID-t: kuldj /chatid-t a botnak`)
