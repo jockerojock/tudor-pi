@@ -1,248 +1,170 @@
-# Marveen
+# tudor-pi
 
-![Marveen Banner](banner.png)
-
-[![Node.js](https://img.shields.io/badge/Node.js-20+-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![SQLite](https://img.shields.io/badge/SQLite-FTS5+Vector-003B57?logo=sqlite&logoColor=white)](https://www.sqlite.org/)
-[![Claude Code](https://img.shields.io/badge/Claude_Code-Anthropic-D97757?logo=anthropic&logoColor=white)](https://claude.ai/code)
-[![Ollama](https://img.shields.io/badge/Ollama-nomic--embed-000000?logo=ollama&logoColor=white)](https://ollama.com/)
+[![SQLite](https://img.shields.io/badge/SQLite-FTS5%2BVector-003B57?logo=sqlite&logoColor=white)](https://www.sqlite.org/)
+[![pi-coding-agent](https://img.shields.io/badge/pi--coding--agent-0.79-7C3AED?logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciLz4=)](https://www.npmjs.com/package/@earendil-works/pi-coding-agent)
 [![Telegram](https://img.shields.io/badge/Telegram-Bot_API-26A5E4?logo=telegram&logoColor=white)](https://core.telegram.org/bots)
-[![Slack](https://img.shields.io/badge/Slack-Socket_Mode-4A154B?logo=slack&logoColor=white)](https://api.slack.com/)
-[![GitHub stars](https://img.shields.io/github/stars/Szotasz/marveen?style=social)](https://github.com/Szotasz/marveen)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
-> AI csapatod, ami fut amíg te alszol.
+> Pi-native multi-agent application. Owns backend, dashboard, memory, SkillFactory, agent fleet, vault, and integrations.
 
-Marveen egy AI asszisztens keretrendszer, ami Claude Code-ra épül. Saját AI csapatot építhetsz, akik Telegramon vagy Slacken kommunikálnak veled, önállóan dolgoznak, és egymással is együttműködnek.
+tudor-pi is a standalone application that runs a fleet of pi-coding-agent processes, each with its own session directory, memory, and Telegram channel. The backend owns the full runtime: SQLite state, web dashboard, SkillFactory, dream engine, autonomy layer, and a vault for secret injection. There is no Claude Code, no Anthropic SDK, no channel plugins — pi is the only agent runtime.
 
-## Funkciók
+## Architecture
 
-- **AI Csapat**: Több ágens, mindegyik saját csatornával (Telegram vagy Slack), személyiséggel és memóriával
-- **Mission Control**: Web dashboard (http://localhost:3420) a csapat kezeléséhez
-- **Inter-agent kommunikáció**: Az ágensek delegálhatnak egymásnak feladatokat
-- **Ütemezések**: Cron-alapú feladatok automatikus futtatása
-- **Heartbeat**: Csendes háttér-monitorozás, csak fontosnál szól (naptár, email, kanban)
-- **Memória**: Hot/Warm/Cold tier rendszer, hibrid kereséssel (FTS5 + vektor) és gráf nézettel
-- **MCP Connectorok**: Gmail, Calendar, Drive, Notion, Slack és más szolgáltatások
-- **Skillek**: Újrahasználható képességek az ágenseknek
-- **Öntanulás**: Az ágensek automatikusan tanulnak a munkájukból és skill-eket hoznak létre
+```text
+tudor-pi/
+├── src/
+│   ├── pi-agent.ts            # RpcClient wrapper, agentId-keyed pool
+│   ├── agent.ts               # Marveen-compatible runAgent() adapter
+│   ├── agent-team.ts          # agent fleet orchestration
+│   ├── agent-process.ts       # pi process lifecycle
+│   ├── agent-worker.ts        # sub-agent isolation
+│   ├── web.ts                 # web server entry (port 3420)
+│   ├── web/                   # routes, vault, telegram, channels
+│   ├── db.ts                  # SQLite + FTS5 + vector hybrid
+│   ├── config.ts              # TUDOR_PI_* env flags
+│   ├── heartbeat.ts           # background monitor (pi-native, no Claude)
+│   ├── memory.ts              # daily digest, decay
+│   ├── dream-engine.ts        # consolidation + weekly reflection
+│   ├── dream-engine-kanban.ts # reflection → kanban cards
+│   ├── kanban.ts              # kanban CRUD
+│   ├── telegram.ts            # Telegram polling
+│   ├── vault.ts               # encrypted secret storage
+│   ├── autonomy.ts            # heartbeat → kanban → notify
+│   └── cli/tudor-pi.ts        # operator CLI
+├── scripts/
+│   ├── setup.ts               # `npm run setup`
+│   ├── status.ts              # `npm run status`
+│   ├── backup-tudor-pi.sh     # production:backup
+│   ├── restore-tudor-pi.sh    # production:restore
+│   └── production-readiness.sh
+├── web/                       # Marveen-style dashboard (5397 lines CSS)
+├── docs/
+│   ├── production-hardening.md
+│   ├── operator-runbook.md
+│   └── deployment.md
+└── package.json
+```
 
-## 📚 Dokumentáció
+## Features
 
-Részletes, funkciónkénti leírások a [`docs/`](docs/README.md) mappában — mindegyik lap két szemszögből: 🎯 *mit tud / miért érdekes* + 🛠 *hogyan működik*.
+- **Multi-agent fleet**: each agent is a separate `pi --mode rpc` process with its own session directory, SOUL.md/CLAUDE.md/AGENTS.md context, and isolated config dir.
+- **Telegram channel only** — Slack/Discord channels removed by design.
+- **Web dashboard** at http://localhost:3420 with agents, kanban, memories, schedules, autonomy, vault, profiles, tool log, token usage, ideas, and live chat.
+- **Memory**: hot/warm/cold/shared tiers, FTS5 + vector hybrid search (RRF fusion), salience decay, nightly daily digest, weekly reflection.
+- **Dream engine**: 3 AM consolidation + Sunday weekly reflection, isolated sub-agent (`PI_CODING_AGENT_DIR`), bridges to kanban via suggestion cards.
+- **SkillFactory**: SKILL.md format with YAML frontmatter, 3-level progressive disclosure, installed in `~/.pi/agent/skills/` (global) and `.pi/skills/` (project).
+- **Kanban**: cards, breakdown via isolated sub-agent, dream engine suggestions, instruction dispatch.
+- **Heartbeat**: silent background monitor that proposes kanban cards when something needs attention.
+- **Vault**: encrypted secret storage with vault:KEY references instead of plaintext API keys, bound to specific pi-agent targets.
+- **Babysitter**: `@a5c-ai/babysitter-pi` for orchestration.
+- **MCP**: `pi-mcp-adapter ^2.9.0` reads `.mcp.json` files natively.
+- **Operator CLI**: `npm run tudor-pi` (health, summary, production:check, backup, restore:dry-run).
+- **Production hardening**: deterministic, secret-safe scripts + docs.
 
-| Funkció | Lap |
-|---------|-----|
-| Heartbeat + fokozatos autonómia | [docs/heartbeat-autonomy.md](docs/heartbeat-autonomy.md) |
-| Memória-rendszer (FTS5 + vektor + RRF) | [docs/memory-system.md](docs/memory-system.md) |
-| Kanban + auto-breakdown | [docs/kanban.md](docs/kanban.md) |
-| Ügynök-flotta + inter-agent | [docs/agent-fleet.md](docs/agent-fleet.md) |
-| Skill-factory (öntanulás) | [docs/skill-factory.md](docs/skill-factory.md) |
-| Channels (Telegram / Slack) | [docs/channels.md](docs/channels.md) |
-| Printing-press CLI-k | [docs/printing-press-cli.md](docs/printing-press-cli.md) |
-| Skool CLI | [docs/skool-cli.md](docs/skool-cli.md) |
-| connectors.hu | [docs/connectors-hu.md](docs/connectors-hu.md) |
-| Vault & titkosítás | [docs/vault.md](docs/vault.md) |
-| Dream-engine | [docs/dream-engine.md](docs/dream-engine.md) |
-| Háttér-feladatok | [docs/background-tasks.md](docs/background-tasks.md) |
+## Install
 
-## Öntanulás & Seed-ek
+### Prerequisites
 
-Az ágensek automatikusan tanulnak a munkájukból: komplex feladat vagy hiba-recovery után újrahasznosítható skill-t (recept) írnak maguknak, a meglévőket pedig célzottan patch-elik. A skill-ek token-hatékonyan, 3 szinten töltődnek (progressive disclosure). A flotta-szintű skill-ek és ütemezett feladatok a `seed-skills/` és `seed-scheduled-tasks/` mappából terjednek minden telepítésre (idempotens: a meglévő testreszabást nem írja felül).
+- macOS, Linux, or Windows 10/11 (WSL)
+- Node.js `>=20 <24` (pinned in `package.json` `engines`)
+- `pi` CLI on `PATH` (install with `npm install -g @earendil-works/pi-coding-agent`)
 
-→ **Részletek:** [docs/skill-factory.md](docs/skill-factory.md)
-
-## Memória rendszer
-
-Minden ágens saját, réteges memóriával rendelkezik (hot / warm / cold / shared), SQLite-ban tárolva. A keresés hibrid: FTS5 full-text + szemantikus vektor (Ollama `nomic-embed-text`), RRF-fel fúzionálva. A memóriák salience decay-en mennek át (a régi, nem használt tételek halványulnak, de sosem törlődnek), és minden este napi napló készül. A `PreCompact` hook a kontextus-tömörítés előtt automatikusan elmenti a fontos döntéseket. A dashboardon gráf-nézet is van.
-
-→ **Részletek:** [docs/memory-system.md](docs/memory-system.md)
-
-## Telepítés
-
-### macOS / Linux
+### Quick start
 
 ```bash
-git clone https://github.com/Szotasz/marveen.git
-cd marveen
+git clone https://github.com/jockerojock/tudor-pi.git
+cd tudor-pi
 ./install.sh
 ```
 
-### Windows (WSL)
+The installer walks you through:
 
-```powershell
-irm https://raw.githubusercontent.com/Szotasz/marveen/main/install-windows.ps1 | iex
-```
+1. Node.js + `pi` CLI check
+2. `npm install` + `npm run build`
+3. Telegram bot token (via @BotFather)
+4. ElevenLabs TTS (optional)
+5. DeepSeek API key (optional, stored in vault)
+6. `.env` generation
+7. CLAUDE.md customization
+8. Background service install (launchd on macOS, systemd on Linux)
 
-Vagy manuálisan:
-```powershell
-git clone https://github.com/Szotasz/marveen.git
-cd marveen
-.\install-windows.ps1
-```
-
-A Windows telepítő automatikusan beállítja a WSL-t (Windows Subsystem for Linux) és azon belül telepíti a Marveen-t.
-
-> **Ha a PowerShell ablak bezárul / a telepítő nem jut túl a WSL+Ubuntu lépésen:** nyisd meg az Ubuntu-t (Start menü → Ubuntu), majd a WSL Ubuntu shellben futtasd közvetlenül a Linux-telepítőt (a PowerShell wrapper megkerülése):
-> ```bash
-> curl -fsSL https://raw.githubusercontent.com/Szotasz/marveen/main/install-linux.sh -o install.sh && bash install.sh
-> ```
-> Ez a megbízható út, ha a `wsl.exe`/Windows-claude környezet összeakad.
-
-A telepítő végigvezet a beállításokon:
-1. Függőségek ellenőrzése és telepítése
-2. Claude Code bejelentkezés
-3. Telegram bot létrehozása
-4. Személyes beállítások
-5. Szolgáltatások indítása
-
-## Használat
+## Usage
 
 ### Dashboard
-Nyisd meg: http://localhost:3420
 
-### Csatorna (Telegram vagy Slack)
+Open http://localhost:3420
 
-A telepítés során választhatsz csatorna providert. Az alapértelmezett a Telegram.
+### Telegram
 
-#### Telegram (alapértelmezett)
-Írj a botodnak Telegramon -- Marveen válaszol.
+After setup, send `/chatid` to your bot to discover your chat ID, then set `ALLOWED_CHAT_ID` in `.env`.
 
-#### Slack (alternatív)
+### Agents
 
-Slack használatához a telepítő automatikusan végigvezet, de manuálisan is beállíthatod:
+On the Csapat (Team) page:
 
-1. Hozz létre egy Slack App-ot a [Slack API](https://api.slack.com/apps) oldalon
-2. Engedélyezd a Socket Mode-ot (Settings > Socket Mode > Enable)
-3. Generálj egy App-Level Token-t (`xapp-...`) a `connections:write` scope-pal
-4. Add hozzá a Bot Token Scopes-okat (OAuth & Permissions): `chat:write`, `channels:read`, `files:write`, `files:read`
-5. Installáld az App-ot a workspace-edbe -- megkapod a Bot User OAuth Token-t (`xoxb-...`)
-6. Hívd meg a botot a kívánt csatornába (`/invite @BotNev`)
-7. A `.env` fájlban állítsd be:
-   ```
-   CHANNEL_PROVIDER=slack
-   SLACK_BOT_TOKEN=xoxb-...
-   SLACK_APP_TOKEN=xapp-...
-   SLACK_CHANNEL_ID=C01234ABCDE
-   ```
-8. A Slack channel plugin automatikusan települ: `slack@jeremylongshore/claude-code-slack-channel`
+- Create new agents (each gets its own pi session dir, SOUL.md, CLAUDE.md, vault bindings)
+- Start/stop agents
+- View agent status, current task, last interaction
+- Edit agent config (model, system prompt, schedules, autonomy level)
 
-A csatorna váltáshoz futtasd újra a `./install.sh`-t vagy szerkeszd a `.env` fájlt manuálisan.
+### Schedules
 
-### Ágensek
-A Csapat oldalon hozz létre új ágenseket. Mindegyik:
-- Saját Telegram bot
-- Saját személyiség (SOUL.md)
-- Saját utasítások (CLAUDE.md)
-- Saját memória és skillek
+- **Schedule**: always reports the result
+- **Heartbeat**: silent check, only notifies on important events
 
-### Telegram bot profilkép
+### Vault
 
-A telepítő automatikusan generál egy pixel-art avatart és Telegramon elküldi neked a beállítási utasításokkal. Ha egyedi képet szeretnél:
+The vault stores MCP/API keys, tokens, and passwords. Use `vault:KEY_ID` references in `.mcp.json` instead of plaintext values. The dashboard Vault page supports Scan & Import.
 
-1. Tedd a fájlt `agents/<AGENT_NEVE>/avatar.png` alá (png/jpg/jpeg/webp)
-2. Indítsd újra a szolgáltatást (`./scripts/stop.sh && ./scripts/start.sh`)
-3. Az install-flow újra elküldi az avatart a Telegram chatbe
-
-**Beállítás a Telegram botodra:**
-1. Nyisd meg a [@BotFather](https://t.me/BotFather) chatet
-2. Küld a `/setuserpic` parancsot
-3. Válaszd ki a botodat a listából
-4. Küldd be a kapott képet
-
-A dashboardon (Csapat oldal) is cserélhetsz avatart: kattints a bot kártyájára, válassz a galériából vagy tölts fel sajátot -- a rendszer automatikusan elküldi a Telegram chatbe.
-
-### Ütemezések
-Időzített feladatok és heartbeat monitorok beállítása:
-- Lista, napi idővonal és heti nézet
-- Feladat: mindig szól az eredménnyel
-- Heartbeat: csendes ellenőrzés, csak fontosnál értesít
-
-### Vault & Titkosítás
-
-Az MCP szerverek API kulcsait, tokenjeit és jelszavait egy titkosított Vault kezeli (AES-256-GCM), a master key macOS-en a Keychain-ben (Linuxon fájl-alapú fallback). A `.mcp.json`-ben csak `vault:SECRET_ID` referenciák állnak — a plaintext kulcsok nem hevernek olvashatóan. A dashboard Vault-oldalán kezelheted a titkokat, a Scan & Import megtalálja a meglévő plaintext kulcsokat.
-
-→ **Részletek:** [docs/vault.md](docs/vault.md)
-
-### Ágens monitorozás
-
-A `monitor_agents.sh` script összefogja az összes futó ágens tmux session-jét egyetlen `monitor` session-be, iTerm2 Control Mode-dal (`-CC`) minden ágens külön iTerm tab-ként jelenik meg.
+### CLI
 
 ```bash
-# Lokálisan (a gépen ahol az ágensek futnak):
-./scripts/monitor_agents.sh
-
-# Távolról (laptopról SSH-n, iTerm2-vel):
-ssh macmini -t "~/marveen/scripts/monitor_agents.sh"
-
-# Ha új ágens indult és nem látod a monitorban -- kill + újraindítás:
-ssh macmini "/opt/homebrew/bin/tmux kill-session -t monitor" && \
-  ssh macmini -t "~/marveen/scripts/monitor_agents.sh"
+npm run tudor-pi -- health                          # GET /api/status
+npm run tudor-pi -- summary                         # GET /api/overview
+npm run tudor-pi -- production:check                # deterministic checklist
+npm run tudor-pi -- backup --home .tudor-pi         # create backup archive
+npm run tudor-pi -- restore:dry-run --backupFile X  # validate archive
 ```
 
-A script automatikusan felderíti a futó `agent-*` és `marveen-channels` session-öket. A monitor session törlése nem érinti az ágens session-öket -- csak a linked-window referenciákat szünteti meg.
-
-### Frissítés
-```bash
-./update.sh
-```
-
-### Leállítás / Indítás
-```bash
-./scripts/stop.sh
-./scripts/start.sh
-```
-
-### VPS / AWS EC2 telepítés (szerver)
-
-Linux VPS-en (Ubuntu 22+, Debian 12+) az `./install.sh` automatikusan az `install-linux.sh`-t futtatja. Headless szerveren a bejelentkezéshez OAuth token kell, mert nincs böngésző.
+### Production hardening
 
 ```bash
-# 1. A SAJÁT gépeden (ahol van böngésző):
-claude setup-token
-# Másold ki a generált tokent (sk-ant-oat01-...)
-
-# 2. A VPS-en:
-export CLAUDE_CODE_OAUTH_TOKEN=sk-ant-oat01-...
-git clone https://github.com/Szotasz/marveen.git
-cd marveen
-./install.sh    # automatikusan install-linux.sh-t futtat
+npm run production:check         # deterministic checklist
+npm run production:backup        # backup .tudor-pi home
+npm run production:restore:dry-run -- --backupFile X.tar.gz
 ```
 
-A token 1 évig érvényes. Ne állíts be `ANTHROPIC_API_KEY`-t mellé.
+See `docs/production-hardening.md`, `docs/operator-runbook.md`, `docs/deployment.md`.
 
-**Fontos VPS-specifikus tudnivalók:**
-- **RAM**: legalább 2 GB ajánlott (t3.small). 1 GB-os gépen az npm build swap nélkül elbukhat -- a telepítő figyelmeztet és felajánl swap-létrehozást.
-- **claude.ai MCP-k**: ha a claude.ai fiókodban sok MCP connector van engedélyezve, a headless claude session megpróbálja betölteni mindet, ami instabilitást okozhat. Telepítés előtt tiltsd le a felesleges MCP-ket a claude.ai Settings oldalán.
-- **Közvetlen futtatás**: `./install-linux.sh` (Linux) vagy `./install-macos.sh` (macOS) ha az OS-detekciót ki akarod hagyni.
+## Environment
 
-## Követelmények
+| Variable | Default | Purpose |
+|----------|---------|---------|
+| `TUDOR_PI_HOME` | `.tudor-pi` | tudor-pi home dir (state, vault, backups) |
+| `TUDOR_PI_API_PORT` | `3420` | web server port |
+| `TUDOR_PI_ENV` | `development` | `development` / `production` |
+| `TUDOR_PI_AGENT_TIMEOUT_MS` | `600000` | agent process timeout |
+| `PI_BIN` | `pi` (PATH) | pi binary path |
+| `PI_PROVIDER` | (none) | LLM provider override |
+| `PI_MODEL` | (none) | LLM model override |
+| `PI_CODING_AGENT_DIR` | `~/.pi/agent` | pi config dir override |
+| `TUDOR_PI_VAULT_KEY_PATH` | `.tudor-pi/vault/.vault-key` | vault key file |
+| `TUDOR_PI_VAULT_KEY` | (none) | vault key (prefer platform secret) |
+| `TUDOR_PI_BACKUP_VAULT_KEY` | `0` | include vault key in backup |
+| `TUDOR_PI_RESTORE_I_HAVE_STOPPED_TUDOR` | `0` | required for non-dry-run restore |
+| `TUDOR_PI_REAL_PI_TASK_EXECUTION` | `0` | explicit opt-in for real pi execution |
+| `TELEGRAM_BOT_TOKEN` | (none) | Telegram bot token |
+| `ALLOWED_CHAT_ID` | (none) | restrict bot to one chat |
+| `ELEVENLABS_API_KEY` | (none) | TTS (optional) |
+| `ELEVENLABS_VOICE_ID` | (none) | TTS voice (optional) |
 
-- macOS, Linux, vagy Windows 10/11 (WSL-lel)
-- Node.js 20+
-- Claude Code CLI (Claude Max/Pro előfizetés szükséges)
-- Telegram fiók vagy Slack workspace
+## License
 
-## Közösség és támogatás
+MIT. See [LICENSE](./LICENSE).
 
-Kérdésed van? Csatlakozz az AI a mindennapokban közösséghez:
+## Acknowledgements
 
-- **Skool közösség**: [skool.com/ai-a-mindennapokban](https://skool.com/ai-a-mindennapokban) -- oktatóanyagok, kérdések, tapasztalatcsere
-- **YouTube**: [AI a mindennapokban](https://www.youtube.com/@aiamindennapokban) -- videók, tutorialok
-- **Weboldal**: [aiamindennapokban.hu](https://aiamindennapokban.hu)
-
-## Támogasd a projektet
-
-Ha hasznos számodra a Marveen, támogasd a fejlesztést:
-
-[![Támogatás](https://img.shields.io/badge/Támogatás-Donably-orange)](https://www.donably.com/ai-a-mindennapokban-szabolccsal)
-
-## Köszönet
-
-A Marveen több külső projektre és koncepcióra épít. A teljes felsorolás (forrás, szerző, licensz, hogyan használjuk) az [ATTRIBUTIONS.md](./ATTRIBUTIONS.md) fájlban található. Köszönet a Perplexity AI-nek (Bumblebee), Artem Zhutovnak (handoff / retrospective / skill-management skill suite), Mike Van Hornnak (printing-press), Andrej Karpathynak (CLAUDE.md pattern), és Matt Pococknak (handoff design tippek) a munkájukért.
-
-## Készítette
-
-**Szota Szabolcs** -- AI konzultáns, az "AI a mindennapokban" csatorna készítője
-
-[![GitHub](https://img.shields.io/github/stars/Szotasz/marveen?style=social)](https://github.com/Szotasz/marveen)
+Built on top of [pi-coding-agent](https://www.npmjs.com/package/@earendil-works/pi-coding-agent) and [pi-mcp-adapter](https://www.npmjs.com/package/pi-mcp-adapter).
